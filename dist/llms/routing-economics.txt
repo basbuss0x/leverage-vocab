@@ -1,0 +1,4 @@
+# Routing & Economics (routing-economics)
+> Model routing, silent fallback degradation, effective cost per success. Read only matching dist/agent/<id>.md stubs.
+
+- cost-per-successful-task [deterministic] | Cheaper model/provider silently fails more often and costs more after retries -> dist/agent/cost-per-successful-task.md

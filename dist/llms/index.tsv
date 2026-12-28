@@ -1,0 +1,9 @@
+id	pillar	status	verify_type	symptom_en	file
+cost-per-successful-task	routing-economics	draft	deterministic	Cheaper model/provider silently fails more often and costs more after retries	dist/agent/cost-per-successful-task.md
+hover-corridor	ui-ux-taste	proven	perceptual	Preview or submenu closes on diagonal pointer travel	dist/agent/hover-corridor.md
+idempotent-retry	scraping-infra	proven	deterministic	Duplicate notifications, writes, or charges when a failed task retries	dist/agent/idempotent-retry.md
+pass-power-k-gate	eval-trace-qa	proven	deterministic	Agent succeeds in a demo run but fails unpredictably in repeated real use	dist/agent/pass-power-k-gate.md
+progressive-context-loading	orchestration-context	proven	trace	Agent reads entire repo or bloated docs before finding one relevant rule	dist/agent/progressive-context-loading.md
+spring-motion	ui-ux-taste	draft	perceptual	UI or gesture motion feels robotic, abrupt, or disconnected from pointer velocity	dist/agent/spring-motion.md
+state-completeness	ui-ux-taste	proven	deterministic	Blank screen, endless spinner, or broken layout on empty/error data	dist/agent/state-completeness.md
+tool-compaction	orchestration-context	proven	trace	Long agent session forgets initial goal or degrades after noisy tool dumps	dist/agent/tool-compaction.md

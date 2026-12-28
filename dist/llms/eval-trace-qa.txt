@@ -1,0 +1,4 @@
+# Eval, Trace & QA (eval-trace-qa)
+> pass@k vs pass^k reliability gates, deterministic fixtures, trace inspection. Read only matching dist/agent/<id>.md stubs.
+
+- pass-power-k-gate [deterministic] | Agent succeeds in a demo run but fails unpredictably in repeated real use -> dist/agent/pass-power-k-gate.md

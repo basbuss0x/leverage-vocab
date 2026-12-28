@@ -1,0 +1,19 @@
+# Leverage Vocabulary Index (v1.2 | EN-only agent routing)
+> Read ONLY 1-3 matching dist/agent/<id>.md stubs. Always execute CHECK FIRST before applying fixes.
+
+## Pillars
+- orchestration-context: Long-horizon context rot, tool compaction, progressive index loading (2 cards -> dist/llms/orchestration-context.txt)
+- routing-economics: Model routing, silent fallback degradation, effective cost per success (1 card -> dist/llms/routing-economics.txt)
+- eval-trace-qa: pass@k vs pass^k reliability gates, deterministic fixtures, trace inspection (1 card -> dist/llms/eval-trace-qa.txt)
+- ui-ux-taste: Hover corridors, spring physics, empty/loading/error state completeness (3 cards -> dist/llms/ui-ux-taste.txt)
+- scraping-infra: Idempotent retries, dedup windows, DLQ, isolated sandbox boundaries (1 card -> dist/llms/scraping-infra.txt)
+
+## Concepts (Flat — split activates above 35 cards)
+- cost-per-successful-task [routing-economics|deterministic] | Cheaper model/provider silently fails more often and costs more after retries -> dist/agent/cost-per-successful-task.md
+- hover-corridor [ui-ux-taste|perceptual] | Preview or submenu closes on diagonal pointer travel -> dist/agent/hover-corridor.md
+- idempotent-retry [scraping-infra|deterministic] | Duplicate notifications, writes, or charges when a failed task retries -> dist/agent/idempotent-retry.md
+- pass-power-k-gate [eval-trace-qa|deterministic] | Agent succeeds in a demo run but fails unpredictably in repeated real use -> dist/agent/pass-power-k-gate.md
+- progressive-context-loading [orchestration-context|trace] | Agent reads entire repo or bloated docs before finding one relevant rule -> dist/agent/progressive-context-loading.md
+- spring-motion [ui-ux-taste|perceptual] | UI or gesture motion feels robotic, abrupt, or disconnected from pointer velocity -> dist/agent/spring-motion.md
+- state-completeness [ui-ux-taste|deterministic] | Blank screen, endless spinner, or broken layout on empty/error data -> dist/agent/state-completeness.md
+- tool-compaction [orchestration-context|trace] | Long agent session forgets initial goal or degrades after noisy tool dumps -> dist/agent/tool-compaction.md

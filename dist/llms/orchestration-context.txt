@@ -1,0 +1,5 @@
+# Orchestration & Context (orchestration-context)
+> Long-horizon context rot, tool compaction, progressive index loading. Read only matching dist/agent/<id>.md stubs.
+
+- progressive-context-loading [trace] | Agent reads entire repo or bloated docs before finding one relevant rule -> dist/agent/progressive-context-loading.md
+- tool-compaction [trace] | Long agent session forgets initial goal or degrades after noisy tool dumps -> dist/agent/tool-compaction.md

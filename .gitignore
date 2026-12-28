@@ -1,0 +1,10 @@
+# Ignore raw scraped scratch dumps (keep reports compact)
+research/raw/*
+!research/raw/.gitkeep
+
+node_modules/
+.DS_Store
+*.log
+
+# Note: dist/ is intentionally kept tracked so external repos/agents can pull
+# compiled dist/llms.txt and dist/agent/*.md without running a build step.

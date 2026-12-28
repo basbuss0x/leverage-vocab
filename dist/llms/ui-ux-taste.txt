@@ -1,0 +1,6 @@
+# UI/UX Taste & Motion (ui-ux-taste)
+> Hover corridors, spring physics, empty/loading/error state completeness. Read only matching dist/agent/<id>.md stubs.
+
+- hover-corridor [perceptual] | Preview or submenu closes on diagonal pointer travel -> dist/agent/hover-corridor.md
+- spring-motion [perceptual] | UI or gesture motion feels robotic, abrupt, or disconnected from pointer velocity -> dist/agent/spring-motion.md
+- state-completeness [deterministic] | Blank screen, endless spinner, or broken layout on empty/error data -> dist/agent/state-completeness.md

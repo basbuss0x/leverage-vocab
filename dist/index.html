@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Leverage Vocabulary Workbench — v1.2 Prototype</title>
+<meta name="description" content="Dual-interface human &amp; agent knowledge workbench for high-leverage vocabulary, anti-misdiagnosis checks, and token-compact agent packs." />
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #0E0E0F;
+    --surface: #141416;
+    --surface-2: #1A1A1D;
+    --border: #26262A;
+    --border-strong: #3A3A40;
+    --fg: #EDEDEF;
+    --fg-muted: #9A9AA2;
+    --fg-subtle: #6E6E76;
+    --accent: #EDEDEF;
+    --accent-fg: #0E0E0F;
+    --ok: #59A87D;
+    --ok-bg: rgba(89, 168, 125, 0.11);
+    --bad: #D46A66;
+    --bad-bg: rgba(212, 106, 102, 0.11);
+    --warn: #C9A15C;
+    --warn-bg: rgba(201, 161, 92, 0.10);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  [data-theme="light"] {
+    --bg: #FAFAFA;
+    --surface: #FFFFFF;
+    --surface-2: #F2F2F3;
+    --border: #E2E2E5;
+    --border-strong: #C8C8CE;
+    --fg: #121214;
+    --fg-muted: #55555D;
+    --fg-subtle: #787882;
+    --accent: #121214;
+    --accent-fg: #FAFAFA;
+    --ok: #256B47;
+    --ok-bg: rgba(37, 107, 71, 0.08);
+    --bad: #9E3531;
+    --bad-bg: rgba(158, 53, 49, 0.08);
+    --warn: #8A641E;
+    --warn-bg: rgba(138, 100, 30, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: var(--fg); text-underline-offset: 3px; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 1px solid var(--border); border-radius: 4px; padding: 5px 10px; font-size: 12px; transition: border-color .15s, background .15s; }
+  button:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 500; }
+  button.primary:hover { opacity: 0.9; }
+  .mono { font-family: var(--mono); }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* Sticky header */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  .header-inner {
+    max-width: 720px; margin: 0 auto; padding: 0 16px;
+    height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .brand span { font-family: var(--mono); font-size: 11px; color: var(--fg-subtle); font-weight: 400; }
+  .header-actions { display: flex; align-items: center; gap: 6px; }
+  .kbd-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-muted); padding: 4px 8px; }
+  .kbd { font-family: var(--mono); font-size: 10px; border: 1px solid var(--border-strong); border-radius: 3px; padding: 0 4px; color: var(--fg-subtle); }
+
+  main { max-width: 720px; margin: 0 auto; padding: 28px 16px 120px; }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.025em; margin: 0 0 6px; }
+  .lead { color: var(--fg-muted); font-size: 13.5px; margin: 0 0 20px; }
+
+  .metrics-strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    margin-bottom: 20px; padding: 10px 0; gap: 12px;
+  }
+  .metric-k { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-subtle); }
+  .metric-v { font-family: var(--mono); font-size: 13px; color: var(--fg); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .banner {
+    border: 1px solid var(--warn); background: var(--warn-bg); color: var(--fg);
+    padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-bottom: 16px;
+    display: none; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .banner.show { display: flex; }
+
+  /* Controls */
+  .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+  .tab-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .segmented button { border: none; border-right: 1px solid var(--border); border-radius: 0; padding: 4px 10px; color: var(--fg-muted); }
+  .segmented button:last-child { border-right: none; }
+  .segmented button.active { background: var(--fg); color: var(--bg); font-weight: 500; }
+
+  .pillar-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .pillar-strip::-webkit-scrollbar { display: none; }
+  .chip { white-space: nowrap; font-size: 11.5px; color: var(--fg-muted); border-color: var(--border); }
+  .chip.active { color: var(--fg); border-color: var(--fg); background: var(--surface-2); }
+
+  /* Concept cards */
+  .list { display: flex; flex-direction: column; }
+  .card {
+    border-top: 1px solid var(--border); padding: 18px 0;
+  }
+  .card:last-child { border-bottom: 1px solid var(--border); }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .card-title-btn {
+    border: none; padding: 0; text-align: left; background: none; flex: 1;
+  }
+  .card-title-btn:hover { background: none; }
+  .card-title { font-size: 15.5px; font-weight: 600; letter-spacing: -0.015em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-meta { font-family: var(--mono); font-size: 11px; color: var(--fg-subtle); margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .card-symptom { color: var(--fg-muted); font-size: 13px; margin-top: 6px; }
+  .tag { font-family: var(--mono); font-size: 10px; border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; color: var(--fg-subtle); }
+  .tag.proven { color: var(--ok); border-color: var(--ok); }
+  .pack-btn.selected { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+
+  .card-body { margin-top: 14px; display: none; flex-direction: column; gap: 14px; }
+  .card.open .card-body { display: flex; }
+
+  .block { border-left: 2px solid var(--border); padding-left: 12px; }
+  .block.warn { border-left-color: var(--warn); background: var(--warn-bg); padding: 9px 12px; border-radius: 0 4px 4px 0; }
+  .block-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-subtle); margin-bottom: 4px; }
+  .block.warn .block-label { color: var(--warn); }
+
+  .nf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .nf-box { padding: 10px 12px; border-radius: 4px; font-size: 12.5px; border: 1px solid var(--border); }
+  .nf-box.bad { border-color: var(--bad); background: var(--bad-bg); }
+  .nf-box.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .nf-box .block-label { margin-bottom: 3px; }
+  .nf-box.bad .block-label { color: var(--bad); }
+  .nf-box.ok .block-label { color: var(--ok); }
+
+  .vocab-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+  .prompt-box {
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.5;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+    padding: 10px 12px; color: var(--fg); white-space: pre-wrap;
+  }
+  .inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+  .ping-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--fg-subtle); }
+  .ping-btn.active { border-color: var(--fg); color: var(--fg); background: var(--surface-2); }
+
+  /* Labs */
+  .lab-panel {
+    border: 1px solid var(--border); background: var(--surface); border-radius: 4px; padding: 16px; margin-top: 8px;
+  }
+  .lab-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .lab-title { font-size: 14px; font-weight: 600; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .slider-group { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--fg-muted); }
+  .slider-group input[type=range] { width: 100%; accent-color: var(--fg); }
+  .slider-val { font-family: var(--mono); color: var(--fg); float: right; }
+
+  .corridor-stage {
+    position: relative; display: grid; grid-template-columns: 160px 1fr; gap: 28px;
+    min-height: 224px; padding: 16px; border: 1px solid var(--border); background: var(--bg);
+    border-radius: 4px; user-select: none; overflow: hidden;
+  }
+  .corridor-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  .corridor-rows { display: flex; flex-direction: column; gap: 2px; z-index: 3; }
+  .corridor-row {
+    padding: 8px 10px; border: 1px solid transparent; border-radius: 3px; font-size: 12px;
+    color: var(--fg-muted); font-family: var(--mono); transition: background .1s;
+  }
+  .corridor-row.active { background: var(--surface-2); border-color: var(--border-strong); color: var(--fg); }
+  .corridor-preview {
+    z-index: 3; border: 1px solid var(--border-strong); background: var(--surface); border-radius: 4px;
+    padding: 14px; display: flex; flex-direction: column; justify-content: space-between;
+    opacity: 0; pointer-events: none; transition: opacity .08s;
+  }
+  .corridor-preview.open { opacity: 1; pointer-events: auto; }
+  .corridor-readout {
+    display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--fg-muted);
+  }
+  .readout-chip strong { color: var(--fg); }
+
+  .pass-k-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .kpi-box { border: 1px solid var(--border); background: var(--bg); border-radius: 4px; padding: 10px 12px; }
+  .kpi-num { font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .kpi-num.ok { color: var(--ok); }
+  .kpi-num.bad { color: var(--bad); }
+
+  /* Floating Pack Bar */
+  .pack-bar {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 45;
+    width: calc(100% - 32px); max-width: 688px;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px;
+    padding: 9px 12px; display: none; align-items: center; justify-content: space-between; gap: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  .pack-bar.show { display: flex; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 60;
+    display: none; align-items: flex-start; justify-content: center; padding: 60px 16px 24px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 620px; max-height: calc(100vh - 90px); overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }
+  .modal-head {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .modal-body { padding: 14px; }
+  .search-input {
+    width: 100%; border: none; background: transparent; outline: none; font-size: 14px; padding: 4px 0;
+  }
+  .search-item {
+    display: block; width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--border);
+    border-radius: 0; padding: 10px 6px;
+  }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:hover { background: var(--surface-2); }
+  textarea, .text-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+    padding: 8px 10px; font-size: 12.5px; color: var(--fg);
+  }
+  textarea:focus, .text-input:focus { outline: none; border-color: var(--border-strong); }
+
+  footer {
+    margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; color: var(--fg-subtle);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  }
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed; top: 64px; right: 16px; z-index: 80;
+    background: var(--fg); color: var(--bg); font-family: var(--mono); font-size: 11.5px;
+    padding: 6px 12px; border-radius: 4px; opacity: 0; pointer-events: none; transition: opacity .15s;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 600px) {
+    .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+    .nf-grid { grid-template-columns: 1fr; }
+    .pass-k-grid { grid-template-columns: 1fr; }
+    .corridor-stage { grid-template-columns: 126px 1fr; gap: 18px; padding: 12px; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">Leverage Vocabulary <span>v1.2</span></div>
+    <div class="header-actions">
+      <button id="openSearchBtn" class="kbd-btn" aria-label="Search symptoms">Search <span class="kbd hide-sm">⌘K</span></button>
+      <button id="openInboxBtn" aria-label="Capture inbox note">+ Inbox</button>
+      <button id="themeBtn" aria-label="Toggle theme">Light</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <h1>Dual-Interface Review Workbench</h1>
+  <p class="lead">Compress the gap from vague friction to one-shot precise instruction — while keeping agent reads stripped, template-resolved, and under token budget.</p>
+
+  <div class="metrics-strip" id="metricsStrip"></div>
+
+  <div class="banner" id="unknownBanner">
+    <span id="unknownBannerText"></span>
+    <button id="dismissUnknownBtn">Dismiss</button>
+  </div>
+
+  <div class="controls">
+    <div class="tab-row">
+      <div class="segmented" role="tablist">
+        <button id="navConcepts" class="active" role="tab">Concepts</button>
+        <button id="navLabs" role="tab">Feel Labs (2)</button>
+        <button id="navAgent" role="tab">Agent Output</button>
+      </div>
+      <div class="segmented" id="layerToggle" title="Switch primary framing">
+        <button data-layer="general" class="active">General</button>
+        <button data-layer="technical">Technical</button>
+      </div>
+    </div>
+    <div class="pillar-strip" id="pillarStrip"></div>
+  </div>
+
+  <!-- VIEW: CONCEPTS -->
+  <section id="viewConcepts">
+    <div class="list" id="conceptList"></div>
+  </section>
+
+  <!-- VIEW: FEEL LABS -->
+  <section id="viewLabs" class="hidden">
+    <div class="lab-panel" id="labHover">
+      <div class="lab-head">
+        <div>
+          <div class="lab-title">1. Hover Corridor Geometry — Diagonal Pointer Lab</div>
+          <div class="card-meta">Toggle Naive 1px Leave vs Aim-Triangle + Grace Window, then drag diagonally across the gap.</div>
+        </div>
+        <div class="segmented" id="corridorMode">
+          <button data-mode="naive">Naive 1px</button>
+          <button data-mode="corridor" class="active">Aim-Triangle</button>
+        </div>
+      </div>
+
+      <div class="sliders">
+        <label class="slider-group">open_delay_ms <span class="slider-val" id="valOpen">220ms</span>
+          <input id="slOpen" type="range" min="0" max="400" step="20" value="220" />
+        </label>
+        <label class="slider-group">rest_timeout_ms <span class="slider-val" id="valRest">320ms</span>
+          <input id="slRest" type="range" min="80" max="600" step="20" value="320" />
+        </label>
+        <label class="slider-group">coyote_grace_ms <span class="slider-val" id="valGrace">180ms</span>
+          <input id="slGrace" type="range" min="0" max="400" step="20" value="180" />
+        </label>
+      </div>
+
+      <div class="corridor-stage" id="corridorStage">
+        <svg class="corridor-svg" id="corridorSvg" aria-hidden="true">
+          <polygon id="corridorPoly" fill="rgba(89,168,125,0.14)" stroke="rgba(89,168,125,0.65)" stroke-width="1" stroke-dasharray="4 3" visibility="hidden" />
+          <circle id="corridorPt" r="3.5" fill="rgba(89,168,125,0.9)" visibility="hidden" />
+        </svg>
+        <div class="corridor-rows" id="corridorRows">
+          <div class="corridor-row" data-row="0">01 / hover-corridor</div>
+          <div class="corridor-row" data-row="1">02 / state-complete</div>
+          <div class="corridor-row" data-row="2">03 / spring-motion</div>
+          <div class="corridor-row" data-row="3">04 / tool-compaction</div>
+          <div class="corridor-row" data-row="4">05 / idempotent-retry</div>
+        </div>
+        <div class="corridor-preview" id="corridorPreview">
+          <div>
+            <div class="block-label" id="previewTag">Preview Panel</div>
+            <div style="font-size:14px; font-weight:600; margin-top:2px;" id="previewTitle">Hover a row</div>
+            <p style="font-size:12px; color:var(--fg-muted); margin:6px 0 0;" id="previewDesc">Move diagonally across the gap to reach the button below.</p>
+          </div>
+          <button id="previewAction" class="primary" style="align-self:flex-start;">Target Action</button>
+        </div>
+      </div>
+
+      <div class="corridor-readout">
+        <span class="readout-chip">state: <strong id="crState">IDLE</strong></span>
+        <span class="readout-chip">flickers/closes: <strong id="crCloses">0</strong></span>
+        <span class="readout-chip">in-triangle: <strong id="crTri">false</strong></span>
+        <button id="crReset" style="padding:2px 7px; font-size:11px;">Reset count</button>
+      </div>
+      <div style="font-size:11.5px; color:var(--fg-subtle); margin-top:8px;">
+        Note: On touch-only devices, hover corridors do not apply — swap to tap-to-toggle or drawer. Sparse editorial rows only; halve delays for dense tables.
+      </div>
+    </div>
+
+    <div class="lab-panel" id="labPassK" style="margin-top:16px;">
+      <div class="lab-head">
+        <div>
+          <div class="lab-title">2. pass@k vs pass^n &amp; Effective Cost Micro-Calculator</div>
+          <div class="card-meta">Why a "great" demo run (p = 0.85) collapses over a multi-step agent chain.</div>
+        </div>
+      </div>
+
+      <div class="sliders">
+        <label class="slider-group">Per-step reliability p <span class="slider-val" id="valP">0.85</span>
+          <input id="slP" type="range" min="0.50" max="0.99" step="0.01" value="0.85" />
+        </label>
+        <label class="slider-group">Retries k (best-of-k) <span class="slider-val" id="valK">3</span>
+          <input id="slK" type="range" min="1" max="10" step="1" value="3" />
+        </label>
+        <label class="slider-group">Chain steps n (all-of-n) <span class="slider-val" id="valN">10</span>
+          <input id="slN" type="range" min="1" max="20" step="1" value="10" />
+        </label>
+        <label class="slider-group">Cost / call ($) <span class="slider-val" id="valC">$0.04</span>
+          <input id="slC" type="range" min="0.01" max="0.50" step="0.01" value="0.04" />
+        </label>
+      </div>
+
+      <div class="pass-k-grid">
+        <div class="kpi-box">
+          <div class="block-label">Demo illusion: pass@k = 1 − (1 − p)^k</div>
+          <div class="kpi-num ok" id="kpiAtK">99.7%</div>
+          <div style="font-size:11.5px; color:var(--fg-muted); margin-top:2px;">At least 1 success in k tries</div>
+        </div>
+        <div class="kpi-box">
+          <div class="block-label">Production reality: pass^n = p^n</div>
+          <div class="kpi-num bad" id="kpiPowN">19.7%</div>
+          <div style="font-size:11.5px; color:var(--fg-muted); margin-top:2px;">All n chained steps succeed</div>
+        </div>
+      </div>
+
+      <svg id="passKSvg" viewBox="0 0 640 128" style="width:100%; height:auto; display:block; border:1px solid var(--border); border-radius:4px; background:var(--bg);"></svg>
+
+      <div class="corridor-readout" style="margin-top:10px;">
+        <span class="readout-chip">expected cost / successful n-step run: <strong id="kpiCost">$2.03</strong></span>
+        <span class="readout-chip" style="color:var(--warn);">⚠ excludes human QA / debugging time</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW: AGENT OUTPUT -->
+  <section id="viewAgent" class="hidden">
+    <div class="block" style="margin-bottom:14px;">
+      <div class="block-label">EN-Only Stage-1 Index — dist/llms.txt</div>
+      <div class="card-meta" id="llmsMeta"></div>
+      <pre class="prompt-box" id="llmsPreview" style="margin-top:8px; overflow-x:auto;"></pre>
+    </div>
+    <div class="block">
+      <div class="block-label">Compiled Agent Stubs — dist/agent/&lt;id&gt;.md (zero raw templates, CHECK FIRST included)</div>
+      <div id="stubsPreview" style="display:flex; flex-direction:column; gap:10px; margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Single source: concepts/*.md → compiled dist/agent/*.md + EN-only llms.txt</span>
+    <span>No icon libs · monochrome + 2 semantic diff colors</span>
+  </footer>
+</main>
+
+<!-- Floating pack bar -->
+<div class="pack-bar" id="packBar">
+  <div class="mono" style="font-size:12px;">
+    <strong id="packCount">0</strong> selected · <span id="packEstTok" class="tabular">~0</span> tok
+  </div>
+  <div style="display:flex; gap:6px;">
+    <button id="clearPackBtn">Clear</button>
+    <button id="openPackBtn" class="primary">Build Agent Pack</button>
+  </div>
+</div>
+
+<!-- ⌘K Search Modal -->
+<div class="modal-backdrop" id="searchModal" role="dialog" aria-modal="true" aria-label="Reverse-lookup search">
+  <div class="modal">
+    <div class="modal-head">
+      <input id="searchInput" class="search-input" placeholder="Ketik keluhan spontan (ID/EN)... e.g. tooltip kabur, agent flaky, notif dobel" autocomplete="off" />
+      <button id="closeSearchBtn">Esc</button>
+    </div>
+    <div class="modal-body" id="searchResults" style="padding:4px 10px 12px;"></div>
+  </div>
+</div>
+
+<!-- Agent Pack Modal -->
+<div class="modal-backdrop" id="packModal" role="dialog" aria-modal="true" aria-label="Build Agent Pack">
+  <div class="modal">
+    <div class="modal-head">
+      <strong style="font-size:13px;">Active Agent Pack (v1.2 compiled)</strong>
+      <button id="closePackBtn">Close</button>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+      <label style="font-size:12px; color:var(--fg-muted);">
+        Evidence provided (forces concrete trace/repro before firing):
+        <input id="packEvidenceInput" class="text-input mono" style="margin-top:4px;" placeholder="<paste failing trace / viewport / repro line>" />
+      </label>
+      <div class="mono" style="font-size:11px; color:var(--fg-subtle);" id="packTokenMeta"></div>
+      <pre class="prompt-box" id="packOutput" style="max-height:280px; overflow:auto;"></pre>
+      <div class="inline-actions">
+        <button id="copyPackBtn" class="primary">Copy Pack Markdown</button>
+        <button id="copyPackUrlBtn">Copy Shareable ?pack= URL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Inbox Capture Modal -->
+<div class="modal-backdrop" id="inboxModal" role="dialog" aria-modal="true" aria-label="Capture to inbox">
+  <div class="modal">
+    <div class="modal-head">
+      <strong style="font-size:13px;">Capture Raw Friction (inbox.md — 3 fields, &lt;10s)</strong>
+      <button id="closeInboxBtn">Close</button>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+      <label style="font-size:12px; color:var(--fg-muted);">What felt wrong or trace quote?
+        <input id="inboxText" class="text-input" style="margin-top:4px;" placeholder="e.g. mobile drawer scroll leaked to body page" />
+      </label>
+      <label style="font-size:12px; color:var(--fg-muted);">Repo / context (optional)
+        <input id="inboxCtx" class="text-input mono" style="margin-top:4px;" placeholder="my-app/settings" />
+      </label>
+      <div class="prompt-box" id="inboxLinePreview"></div>
+      <div class="inline-actions">
+        <button id="copyInboxBtn" class="primary">Copy 1-Line Note</button>
+        <a id="githubIssueLink" target="_blank" rel="noopener" style="font-size:12px; padding:5px 10px; border:1px solid var(--border); border-radius:4px; text-decoration:none;">Open GitHub Issue (labels=inbox) ↗</a>
+      </div>
+      <div style="font-size:11px; color:var(--fg-subtle);">
+        Mobile-safe: uses <code>issues/new?labels=inbox</code> (append-only, zero filename collision, screenshot upload works) instead of GitHub's mobile file editor. Copy fallback works offline.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied</div>
+
+<script>
+const DATA = {"version":"1.2","generated_at":"2026-12-28T05:41:46.477Z","repo_slug":"basbuss0x/leverage-vocab","pillars":{"orchestration-context":{"label":"Orchestration & Context","scope":"Long-horizon context rot, tool compaction, progressive index loading"},"routing-economics":{"label":"Routing & Economics","scope":"Model routing, silent fallback degradation, effective cost per success"},"eval-trace-qa":{"label":"Eval, Trace & QA","scope":"pass@k vs pass^k reliability gates, deterministic fixtures, trace inspection"},"ui-ux-taste":{"label":"UI/UX Taste & Motion","scope":"Hover corridors, spring physics, empty/loading/error state completeness"},"scraping-infra":{"label":"Scraping & Infra","scope":"Idempotent retries, dedup windows, DLQ, isolated sandbox boundaries"}},"llms_txt":"# Leverage Vocabulary Index (v1.2 | EN-only agent routing)\n> Read ONLY 1-3 matching dist/agent/\u003cid>.md stubs. Always execute CHECK FIRST before applying fixes.\n\n## Pillars\n- orchestration-context: Long-horizon context rot, tool compaction, progressive index loading (2 cards -> dist/llms/orchestration-context.txt)\n- routing-economics: Model routing, silent fallback degradation, effective cost per success (1 card -> dist/llms/routing-economics.txt)\n- eval-trace-qa: pass@k vs pass^k reliability gates, deterministic fixtures, trace inspection (1 card -> dist/llms/eval-trace-qa.txt)\n- ui-ux-taste: Hover corridors, spring physics, empty/loading/error state completeness (3 cards -> dist/llms/ui-ux-taste.txt)\n- scraping-infra: Idempotent retries, dedup windows, DLQ, isolated sandbox boundaries (1 card -> dist/llms/scraping-infra.txt)\n\n## Concepts (Flat — split activates above 35 cards)\n- cost-per-successful-task [routing-economics|deterministic] | Cheaper model/provider silently fails more often and costs more after retries -> dist/agent/cost-per-successful-task.md\n- hover-corridor [ui-ux-taste|perceptual] | Preview or submenu closes on diagonal pointer travel -> dist/agent/hover-corridor.md\n- idempotent-retry [scraping-infra|deterministic] | Duplicate notifications, writes, or charges when a failed task retries -> dist/agent/idempotent-retry.md\n- pass-power-k-gate [eval-trace-qa|deterministic] | Agent succeeds in a demo run but fails unpredictably in repeated real use -> dist/agent/pass-power-k-gate.md\n- progressive-context-loading [orchestration-context|trace] | Agent reads entire repo or bloated docs before finding one relevant rule -> dist/agent/progressive-context-loading.md\n- spring-motion [ui-ux-taste|perceptual] | UI or gesture motion feels robotic, abrupt, or disconnected from pointer velocity -> dist/agent/spring-motion.md\n- state-completeness [ui-ux-taste|deterministic] | Blank screen, endless spinner, or broken layout on empty/error data -> dist/agent/state-completeness.md\n- tool-compaction [orchestration-context|trace] | Long agent session forgets initial goal or degrades after noisy tool dumps -> dist/agent/tool-compaction.md","stats":{"total_cards":8,"llms_tokens":543,"avg_raw_tokens":686,"avg_stub_tokens":108,"routing_mode":"flat"},"cards":[{"id":"cost-per-successful-task","pillar":"routing-economics","pillar_label":"Routing & Economics","status":"draft","verify_type":"deterministic","title":"Cost Per Successful Task","summary":"Mengukur ekonomi model/provider berdasarkan **biaya efektif untuk satu tugas yang benar-benar selesai**, bukan harga mentah per 1 juta token.","general_vocab":["unit-economics","quality-adjusted-cost"],"technical_vocab":["cost-per-successful-task","degraded-fallback","per-token-routing"],"context_nouns":["model","router","fallback","cheap","expensive","price","retry","budget","api","token","cost","billing","provider"],"symptom_en":"Cheaper model/provider silently fails more often and costs more after retries","symptom_aliases":["model murah malah mahal","fallback diam-diam rusak","boros retry","biaya token bengkak","provider murah sering gagal","routing salah model"],"disprove_first":"Rule out broken prompt/schema or 429s failing on all tiers.","contrast_with":["pass-power-k-gate"],"related":["pass-power-k-gate"],"params":{"max_retries_before_escalate":{"default":2,"range":"1-3"}},"params_note":"Excludes human QA time.","visual":"none","evidence":[{"source":"@advenavena stack","verified":"2026-12","note":"Per-token routing + fallback only pays off when silent degradation is surfaced."}],"failure_mode":"Router memakai provider 5× lebih murah yang sering gagal diam-diam (*degraded fallback*) atau memicu retry berulang—akhirnya total biaya token dan waktu review manusia lebih mahal daripada model utama.","normal_mode":"Setiap fallback dicatat terang-terangan, retry dibatasi `max_retries_before_escalate` sebelum eskalasi ke tier lebih kuat, dan evaluasi menampilkan biaya efektif per sukses.","when_not_to_use":["Prototipe satu kali pakai atau beban kerja latensi ekstrem di mana kualitas tidak diukur berulang (cukup satu batas timeout dan log sederhana)."],"verify_checks":["Bandingkan metrik 2 provider pada set tugas yang sama: `biaya_per_call * rata_rata_attempt / rasio_sukses`, plus catatan jumlah eskalasi dan waktu QA manusia."],"prompt_koreksi":"Repro/trace: [TRACE/REPRO: paste provider retry count, fallback log, and $/call]. Route tasks by cost-per-successful-task instead of raw token price. Log every degraded fallback explicitly and escalate to a stronger tier after max_retries_before_escalate=2 failures of the same class. Note that token math excludes human QA time.","agent_must":"Rank by cost/success = attempts*cost/pass_rate; escalate after 2 same-class fails; log fallbacks.","agent_must_not":"Pick solely on $/1M tokens, retry schema errors, or fall back silently.","agent_verify":"Report pass rate, avg attempts, fallback count, $/success (note QA excluded).","agent_stub":"## [cost-per-successful-task] Cost Per Successful Task (routing-economics | deterministic)\n- CHECK FIRST: Rule out broken prompt/schema or 429s failing on all tiers.\n- MUST: Rank by cost/success = attempts*cost/pass_rate; escalate after 2 same-class fails; log fallbacks. (Excludes human QA time.)\n- MUST NOT: Pick solely on $/1M tokens, retry schema errors, or fall back silently.\n- VERIFY: Report pass rate, avg attempts, fallback count, $/success (note QA excluded).","raw_tokens":684,"stub_tokens":118},{"id":"hover-corridor","pillar":"ui-ux-taste","pillar_label":"UI/UX Taste & Motion","status":"proven","verify_type":"perceptual","title":"Hover Corridor Geometry","summary":"Menjaga panel pratinjau atau submenu tetap terbuka saat kursor bergerak diagonal menuju target memakai koridor segitiga (`aim-triangle` / *convex-hull bridge*) dan toleransi waktu singkat.","general_vocab":["forgiving-interaction","spatial-continuity"],"technical_vocab":["hover-corridor-geometry","aim-triangle","convex-hull-bridge","coyote-grace-window"],"context_nouns":["dropdown","submenu","popover","tooltip","preview","menu","hover","cursor","pointer"],"symptom_en":"Preview or submenu closes on diagonal pointer travel","symptom_aliases":["preview nutup sendiri","tooltip kabur","hover kedip","diagonal hover bug","submenu flicker","dropdown nutup","menu terlalu sensitif"],"disprove_first":"Rule out CSS margin gap, z-index clip, or parent remount first.","contrast_with":["instant-micro-tooltip","tap-to-toggle-drawer"],"related":["state-completeness"],"params":{"open_delay_ms":{"default":220,"range":"120-260"},"rest_timeout_ms":{"default":320,"range":"200-400"},"coyote_grace_ms":{"default":180,"range":"100-220"}},"params_note":"Sparse lists; halve for dense UI.","visual":"lab-hover-corridor","evidence":[{"source":"nglif.com/colophon","verified":"2026-12","note":"Project row previews use convex-hull bridge + directional aim-triangle."}],"failure_mode":"Panel tertutup seketika saat pointer keluar 1px dari baris pemicu, atau berkedip ke baris tetangga saat melintas diagonal.","normal_mode":"Panel bertahan selama vektor pointer mengarah ke area panel dalam jendela `coyote_grace_ms`, menunggu `open_delay_ms` sebelum membuka dari diam, dan baru berpindah baris setelah kursor berhenti selama `rest_timeout_ms`.","when_not_to_use":["Micro-tooltip teks singkat atau ikon aksi yang butuh umpan balik instan.","Perangkat layar sentuh (*touch-only*): ganti dengan *tap-to-toggle* atau drawer."],"verify_checks":["Geser pointer diagonal dari tepi kiri baris ke sudut panel terjauh pada kecepatan sedang: nol event close/reopen.","Berhenti di baris tetangga >`rest_timeout_ms`: panel berpindah mulus."],"prompt_koreksi":"Repro/trace: [TRACE/REPRO: confirm no CSS margin gap, z-index clip, or remount; attach selector/clip]. Implement directional aim-triangle hover intent with open_delay_ms=220, rest_timeout_ms=320, and coyote_grace_ms=180 (scale down for dense tables/menus). Keep instant hover for simple micro-tooltips and tap-to-toggle on touch-only inputs.","agent_must":"Aim-triangle bridge; open_delay=220ms, rest=320ms, grace=180ms.","agent_must_not":"Delay micro-tooltips/icons or use hover-only on touch (tap-to-toggle).","agent_verify":"Report diagonal drag flicker count, dwell switch, touch behavior.","agent_stub":"## [hover-corridor] Hover Corridor Geometry (ui-ux-taste | perceptual)\n- CHECK FIRST: Rule out CSS margin gap, z-index clip, or parent remount first.\n- MUST: Aim-triangle bridge; open_delay=220ms, rest=320ms, grace=180ms. (Sparse lists; halve for dense UI.)\n- MUST NOT: Delay micro-tooltips/icons or use hover-only on touch (tap-to-toggle).\n- VERIFY: Report diagonal drag flicker count, dwell switch, touch behavior.","raw_tokens":728,"stub_tokens":104},{"id":"idempotent-retry","pillar":"scraping-infra","pillar_label":"Scraping & Infra","status":"proven","verify_type":"deterministic","title":"Idempotent Retry & Dedup Window","summary":"Menjamin bahwa pengulangan tugas akibat timeout jaringan atau crash worker hanya menghasilkan **tepat satu efek samping** (*Action / Record / Retry*).","general_vocab":["safe-failure","blast-radius-containment"],"technical_vocab":["idempotency-key","dedup-window","exponential-backoff","dead-letter-queue"],"context_nouns":["retry","duplicate","notif","webhook","queue","job","worker","email","payment","post","timeout","dobel","ganda"],"symptom_en":"Duplicate notifications, writes, or charges when a failed task retries","symptom_aliases":["notif dobel","eksekusi ganda","pesan kekirim dua kali","webhook duplikat","retry bikin dobel","write ganda pas timeout","job jalan dua kali"],"disprove_first":"Rule out double UI submit or duplicate worker/cron first.","contrast_with":["cost-per-successful-task"],"related":["pass-power-k-gate"],"params":{"max_attempts":{"default":3,"range":"2-5"},"dedup_ttl_hours":{"default":24,"range":"1-72"}},"params_note":"TTL >= upstream max retry window.","visual":"none","evidence":[{"source":"nglif.com","verified":"2026-12","note":"Action / Record / Retry with idempotency prevents double side-effects in notification queues."}],"failure_mode":"Request pertama sebenarnya berhasil tetapi respons putus di tengah jalan; worker melakukan retry buta sehingga notifikasi, email, atau mutasi database terjadi dua kali.","normal_mode":"Setiap aksi membawa `idempotency_key` unik yang dicatat secara atomik selama `dedup_ttl_hours`, retry dibatasi `max_attempts` dengan *exponential backoff*, dan error permanen (4xx kecuali 408/429) langsung masuk *dead-letter queue*.","when_not_to_use":["Operasi baca murni (`GET`, SELECT tanpa mutasi) yang sudah aman diulang secara alami—jangan menambah tabel kunci dedup tanpa efek samping."],"verify_checks":["Kirim dua request identik dengan `idempotency_key` sama secara paralel/berurutan: tepat 1 side-effect tercatat.","Simulasikan error 400 permanen: tidak di-retry dan langsung diarahkan ke DLQ."],"prompt_koreksi":"Repro/trace: [TRACE/REPRO: confirm not duplicate UI click/cron; paste job/webhook ID and retry log]. Guard retried side-effects with an atomic idempotency key stored for dedup_ttl_hours=24h, bounded exponential backoff (max_attempts=3), and a dead-letter queue. Never blindly retry non-idempotent POSTs or terminal 4xx errors.","agent_must":"Atomic idempotency key (TTL=24h), backoff max=3, DLQ.","agent_must_not":"Blind-retry non-idempotent POST or terminal 4xx (except 408/429).","agent_verify":"Prove duplicate key => 1 side-effect; terminal 4xx => DLQ.","agent_stub":"## [idempotent-retry] Idempotent Retry & Dedup Window (scraping-infra | deterministic)\n- CHECK FIRST: Rule out double UI submit or duplicate worker/cron first.\n- MUST: Atomic idempotency key (TTL=24h), backoff max=3, DLQ. (TTL >= upstream max retry window.)\n- MUST NOT: Blind-retry non-idempotent POST or terminal 4xx (except 408/429).\n- VERIFY: Prove duplicate key => 1 side-effect; terminal 4xx => DLQ.","raw_tokens":701,"stub_tokens":101},{"id":"pass-power-k-gate","pillar":"eval-trace-qa","pillar_label":"Eval, Trace & QA","status":"proven","verify_type":"deterministic","title":"pass@k vs pass^k Gate","summary":"Membedakan **kapabilitas puncak** (`pass@k`: berhasil minimal 1× dari `k` percobaan) dari **keandalan nyata** (`pass^k`: berhasil *semua* `k` percobaan beruntun atau tiap langkah berantai).","general_vocab":["reliability-vs-peak-capability","release-discipline"],"technical_vocab":["pass-at-k","pass-power-k","deterministic-eval-gate"],"context_nouns":["eval","test","flaky","demo","benchmark","agent","retry","reliability","trace","cot","gate","regression"],"symptom_en":"Agent succeeds in a demo run but fails unpredictably in repeated real use","symptom_aliases":["berhasil di demo gagal acak","agent flaky","kadang bisa kadang error","demo bagus produksi rusak","hasil ga konsisten","pass k","pass^k"],"disprove_first":"Rule out flaky fixtures (clock/net/seed/state) before model variance.","contrast_with":["cost-per-successful-task"],"related":["cost-per-successful-task"],"params":{"eval_trials_k":{"default":5,"range":"3-10"},"min_pass_power_k":{"default":0.8,"range":"0.7-0.95"}},"params_note":"pass@k for exploration; pass^k for unattended.","visual":"lab-pass-k","evidence":[{"source":"eval-engineering-best-practice","verified":"2026-12","note":"p=0.85 gives pass@3=99.7% in demos yet p^10=19.7% over a 10-step chain."}],"failure_mode":"Perubahan prompt/tool diluluskan hanya karena 1 run demo hijau (`pass@3` tinggi), lalu meledak acak di alur produksi 10 langkah (`p^10` jatuh tajam).","normal_mode":"Evaluasi otomatis menjalankan `eval_trials_k` percobaan identik, menuntut ambang `min_pass_power_k` untuk alur otonom, dan menempelkan trace dari trial yang gagal.","when_not_to_use":["Sesi eksplorasi/riset kreatif di mana manusia langsung memilih 1 kandidat terbaik dari `k` hasil (di sana `pass@k` memang metrik yang tepat)."],"verify_checks":["Jalankan suite eval sebanyak `eval_trials_k` kali tanpa mengubah seed/fixture dan laporkan rasio semua-hijau (`pass^k`) beserta trace kegagalan."],"prompt_koreksi":"Repro/trace: [TRACE/REPRO: paste failing vs passing trial logs and trial count]. Do not approve this prompt/tool change on a single green run. Evaluate across eval_trials_k=5 repeated runs against deterministic fixtures, targeting pass^k >= 0.8 for unattended steps. Report both pass rate and exact failure traces; reserve pass@k for best-of-k human-picked exploration.","agent_must":"Run 5 repeated trials; gate unattended flows on pass^k >= 0.8.","agent_must_not":"Ship on 1 green run, loosen assertions, or confuse pass@k with pass^k.","agent_verify":"Report k-trial pass^k rate plus exact failing trial traces.","agent_stub":"## [pass-power-k-gate] pass@k vs pass^k Gate (eval-trace-qa | deterministic)\n- CHECK FIRST: Rule out flaky fixtures (clock/net/seed/state) before model variance.\n- MUST: Run 5 repeated trials; gate unattended flows on pass^k >= 0.8. (pass@k for exploration; pass^k for unattended.)\n- MUST NOT: Ship on 1 green run, loosen assertions, or confuse pass@k with pass^k.\n- VERIFY: Report k-trial pass^k rate plus exact failing trial traces.","raw_tokens":696,"stub_tokens":109},{"id":"progressive-context-loading","pillar":"orchestration-context","pillar_label":"Orchestration & Context","status":"proven","verify_type":"trace","title":"Progressive Context Loading","summary":"Memecah basis pengetahuan menjadi lapisan indeks super ramping → file daun spesifik, sehingga agent hanya menarik informasi yang dibutuhkan untuk tugas saat ini.","general_vocab":["progressive-disclosure","minimal-context"],"technical_vocab":["progressive-context-loading","two-stage-index-routing","llms-txt-index"],"context_nouns":["docs","repo","knowledge","llms","agents","skills","index","read","load","token","bloat","context"],"symptom_en":"Agent reads entire repo or bloated docs before finding one relevant rule","symptom_aliases":["agent baca semua file","startup boros token","agents md kepanjangan","baca repo kebanyakan","index terlalu gendut","context kebanjiran"],"disprove_first":"Rule out poor filenames or missing TOC forcing brute scans.","contrast_with":["tool-compaction"],"related":["tool-compaction"],"params":{"index_max_tokens":{"default":800,"range":"400-1000"},"max_leaf_reads":{"default":3,"range":"1-5"}},"params_note":"Split flat index past ~35-40 cards.","visual":"none","evidence":[{"source":"leverage-vocab v1.2 review","verified":"2026-12","note":"Two-stage routing keeps context bounded under ~1,500 tokens even at 500 entries."}],"failure_mode":"`AGENTS.md` membengkak jadi ribuan baris atau agent membaca puluhan file sekaligus hanya untuk menjawab satu bug UI.","normal_mode":"Agent membaca `llms.txt` (≤`index_max_tokens`, English-only), lalu membuka paling banyak `max_leaf_reads` stub terkompilasi yang relevan.","when_not_to_use":["Jika seluruh basis aturan proyek hanya 2–3 file kecil (\u003c500 token total): lapisan indeks justru menambah satu round-trip tool call tanpa penghematan nyata."],"verify_checks":["Beri agent tugas spesifik dan periksa log pembacaan file: pastikan hanya indeks + 1–`max_leaf_reads` file target yang dibaca."],"prompt_koreksi":"Repro/trace: [TRACE/REPRO: list files agent loaded unnecessarily + token count]. Introduce a compact English-only index capped at index_max_tokens=800 tokens pointing to self-contained leaf files, and instruct the agent to load at most max_leaf_reads=3 leaf files per task. Skip indirection if total docs \u003c500 tokens.","agent_must":"Read EN index (\u003c=800 tok), then \u003c= 3 compiled leaf stubs.","agent_must_not":"Load all docs upfront or dump bilingual aliases into llms.txt.","agent_verify":"Confirm read trace: 1 index + \u003c= 3 leaf reads under budget.","agent_stub":"## [progressive-context-loading] Progressive Context Loading (orchestration-context | trace)\n- CHECK FIRST: Rule out poor filenames or missing TOC forcing brute scans.\n- MUST: Read EN index (\u003c=800 tok), then \u003c= 3 compiled leaf stubs. (Split flat index past ~35-40 cards.)\n- MUST NOT: Load all docs upfront or dump bilingual aliases into llms.txt.\n- VERIFY: Confirm read trace: 1 index + \u003c= 3 leaf reads under budget.","raw_tokens":658,"stub_tokens":104},{"id":"spring-motion","pillar":"ui-ux-taste","pillar_label":"UI/UX Taste & Motion","status":"draft","verify_type":"perceptual","title":"Spring Motion & Follow-Through","summary":"Mengganti easing linier/durasi kaku dengan kurva pegas teredam yang mewarisi momentum pengguna dan dapat dipotong di tengah jalan (*interruptible*).","general_vocab":["physicality","weight-and-follow-through"],"technical_vocab":["damped-harmonic-spring","stiffness-damping-mass","velocity-preservation"],"context_nouns":["animation","motion","transition","ease","linear","drawer","modal","card","bouncy","stiff","robot","animasi"],"symptom_en":"UI or gesture motion feels robotic, abrupt, or disconnected from pointer velocity","symptom_aliases":["animasi kaku","gerak kayak robot","transisi kasar","terlalu bouncy","animasi lebay","motion ga natural","easing patah"],"disprove_first":"Rule out layout thrash (width/top/left) or frame drops first.","contrast_with":["reduced-motion-fade"],"related":["hover-corridor"],"params":{"stiffness":{"default":320,"range":"180-450"},"damping":{"default":28,"range":"20-40"},"mass":{"default":1,"range":"0.8-1.4"}},"params_note":"Increase damping to cut overshoot.","visual":"none","evidence":[{"source":"@poteto","verified":"2026-12","note":"Physicality vocabulary (lean, rebound, travel) yields sharper visual direction."}],"failure_mode":"Elemen berpindah dengan `ease-in-out` tetap yang melambat aneh saat dibatalkan di tengah jalan, atau memantul berlebihan pada aksi harian yang sering diulang.","normal_mode":"Animasi hanya menggerakkan `transform`/`opacity` memakai pegas teredam (`stiffness`, `damping`, `mass`), halus saat diinterupsi, dan otomatis tenang bila `prefers-reduced-motion` aktif.","when_not_to_use":["Aksi berfrekuensi tinggi (switch tab rapat, hover row cepat, filter tabel): lebih baik transisi sangat singkat atau instan.","Pengguna dengan `prefers-reduced-motion: reduce`."],"verify_checks":["Klik buka/tutup berulang cepat di tengah animasi: elemen berbalik arah mulus tanpa lompatan posisi.","Pastikan properti teranimasi hanya `transform`/`opacity` dan mode reduced-motion menonaktifkan gerak translasi."],"prompt_koreksi":"Repro/trace: [TRACE/REPRO: confirm no width/height/top layout thrash; name element]. Replace fixed linear easing with interruptible spring motion (stiffness=320, damping=28, mass=1) on transform/opacity only, with prefers-reduced-motion fallback. Keep high-frequency utility toggles crisp with zero overshoot.","agent_must":"Transform/opacity only; spring k=320, c=28, m=1; reduced-motion fallback.","agent_must_not":"Bounce frequent utility UI (menus/filters) or block mid-motion interrupt.","agent_verify":"Confirm transform-only 60fps, interruptible reverse, reduced-motion mode.","agent_stub":"## [spring-motion] Spring Motion & Follow-Through (ui-ux-taste | perceptual)\n- CHECK FIRST: Rule out layout thrash (width/top/left) or frame drops first.\n- MUST: Transform/opacity only; spring k=320, c=28, m=1; reduced-motion fallback. (Increase damping to cut overshoot.)\n- MUST NOT: Bounce frequent utility UI (menus/filters) or block mid-motion interrupt.\n- VERIFY: Confirm transform-only 60fps, interruptible reverse, reduced-motion mode.","raw_tokens":705,"stub_tokens":111},{"id":"state-completeness","pillar":"ui-ux-taste","pillar_label":"UI/UX Taste & Motion","status":"proven","verify_type":"deterministic","title":"State Completeness","summary":"Memastikan setiap layar atau komponen berbasis data memiliki rancangan eksplisit untuk semua kondisi nyata—bukan hanya *happy path* saat data penuh.","general_vocab":["predictable-feedback","resilient-ui"],"technical_vocab":["state-completeness","empty-loading-error-matrix","layout-shift-prevention"],"context_nouns":["loading","empty","error","blank","spinner","skeleton","screen","flicker","flash","state","retry"],"symptom_en":"Blank screen, endless spinner, or broken layout on empty/error data","symptom_aliases":["layar kosong","blank screen","loading muter terus","error ga jelas","state hilang","empty state jelek","tampilan loncat pas load"],"disprove_first":"Rule out API 200-empty masking failure or swallowed rejection first.","contrast_with":["optimistic-update"],"related":["hover-corridor"],"params":{"skeleton_delay_ms":{"default":150,"range":"100-250"}},"params_note":"Skip spinner on fast cached hits.","visual":"none","evidence":[{"source":"review-checklist","verified":"2026-12","note":"Most demo-only UIs ship only the happy populated state."}],"failure_mode":"Layar putih saat array kosong, teks \"Tidak ada data\" muncul sekejap sebelum fetch selesai, atau spinner berputar selamanya saat API error 500.","normal_mode":"Transisi jelas antara *loading* (tunda indikator selama `skeleton_delay_ms` agar tidak berkedip), *empty* (penjelasan singkat + aksi berikutnya), *error* (pesan manusiawi + tombol coba ulang), dan *populated*.","when_not_to_use":["Elemen teks/navigasi statis yang datanya selalu tersedia secara sinkron tanpa I/O."],"verify_checks":["Paksa respons kosong `[]`, tunda jaringan >1s, dan simulasikan HTTP 500: tidak ada layar blank, tidak ada layout loncat, dan tombol retry benar-benar memicu request baru."],"prompt_koreksi":"Repro/trace: [TRACE/REPRO: paste failing screen state, API status, or empty payload]. Implement explicit loading (delay indicator by skeleton_delay_ms=150), empty (with next action), error (with retry), and populated states. Never render empty state while fetching or leave spinners stuck on rejection.","agent_must":"Handle loading (delay=150ms), empty (+next action), error (+retry), stale, populated.","agent_must_not":"Show empty while fetching, freeze on error, or leak stack traces.","agent_verify":"Report checks for [], >1s load, HTTP 500 retry, populated.","agent_stub":"## [state-completeness] State Completeness (ui-ux-taste | deterministic)\n- CHECK FIRST: Rule out API 200-empty masking failure or swallowed rejection first.\n- MUST: Handle loading (delay=150ms), empty (+next action), error (+retry), stale, populated. (Skip spinner on fast cached hits.)\n- MUST NOT: Show empty while fetching, freeze on error, or leak stack traces.\n- VERIFY: Report checks for [], >1s load, HTTP 500 retry, populated.","raw_tokens":632,"stub_tokens":109},{"id":"tool-compaction","pillar":"orchestration-context","pillar_label":"Orchestration & Context","status":"proven","verify_type":"trace","title":"Tool Output Compaction","summary":"Menjaga anggaran perhatian (*attention budget*) agent pada sesi panjang dengan memadatkan keluaran tool mentah (HTML, log build, JSON besar) sebelum masuk ke jendela konteks.","general_vocab":["context-hygiene","attention-budgeting"],"technical_vocab":["tool-output-compaction","context-rot","lost-in-the-middle"],"context_nouns":["context","token","chat","prompt","memory","transcript","log","tool","truncation","compaction","spotlight","agent"],"symptom_en":"Long agent session forgets initial goal or degrades after noisy tool dumps","symptom_aliases":["agent lupa tujuan awal","chat makin panjang makin ngelantur","context penuh","boros token","tool output kegedean","context rot","agent halu di akhir sesi"],"disprove_first":"Rule out vague goal/prompt or wrong model tier before context size.","contrast_with":["progressive-context-loading"],"related":["progressive-context-loading"],"params":{"max_tool_lines":{"default":80,"range":"40-150"},"keep_tail_lines":{"default":30,"range":"15-60"}},"params_note":"Keep raw output on disk for grep.","visual":"none","evidence":[{"source":"@advenavena stack","verified":"2026-12","note":"Tool compaction (e.g., Spotlight) keeps long-horizon runs coherent."}],"failure_mode":"Satu perintah test atau curl membuang 3.000 baris log ke konteks, menenggelamkan instruksi awal dan menyebabkan *context rot* pada langkah-langkah berikutnya.","normal_mode":"Output di atas `max_tool_lines` diringkas (menyimpan baris error unik + `keep_tail_lines` terakhir), sementara file mentah disimpan di disk agar agent bisa `grep` hanya bagian yang diperlukan.","when_not_to_use":["Saat debugging diff/stack trace pendek yang seluruh isinya sudah di bawah `max_tool_lines`—jangan memotong konteks yang memang sudah ringkas."],"verify_checks":["Jalankan perintah ber-output besar dan cek jumlah baris/token yang masuk ke prompt serta pastikan pesan error inti tidak ikut terbuang."],"prompt_koreksi":"Repro/trace: [TRACE/REPRO: paste offending tool call & line/token count]. Compact raw tool outputs exceeding max_tool_lines=80 by writing the full output to a temp log file and returning unique error lines plus the last keep_tail_lines=30 lines. Never drop actual error messages or compact short outputs.","agent_must":"Compact outputs >80 lines: unique errors + last 30 lines; save full dump.","agent_must_not":"Paste multi-MB dumps verbatim or drop error lines when truncating.","agent_verify":"Report before/after line/token count and confirm key error survives.","agent_stub":"## [tool-compaction] Tool Output Compaction (orchestration-context | trace)\n- CHECK FIRST: Rule out vague goal/prompt or wrong model tier before context size.\n- MUST: Compact outputs >80 lines: unique errors + last 30 lines; save full dump. (Keep raw output on disk for grep.)\n- MUST NOT: Paste multi-MB dumps verbatim or drop error lines when truncating.\n- VERIFY: Report before/after line/token count and confirm key error survives.","raw_tokens":685,"stub_tokens":109}]};
+
+(function () {
+  const byId = new Map(DATA.cards.map((c) => [c.id, c]));
+  let state = {
+    view: 'concepts',
+    layer: 'general',
+    pillar: 'all',
+    openId: DATA.cards[0]?.id || null,
+    pack: [],
+    pings: JSON.parse(localStorage.getItem('lv_pings_v12') || '{}'),
+  };
+
+  function estTokens(text) {
+    const s = text.trim();
+    if (!s) return 0;
+    const wsWords = s.split(/\s+/).length;
+    const nonAscii = (s.match(/[^\x00-\x7F]/g) || []).length;
+    return Math.ceil(Math.max(s.length / 4, wsWords * 1.25) + nonAscii * 0.4);
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 1400);
+  }
+
+  function copyText(text, msg = 'Copied') {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+    } else {
+      fallbackCopy(text, msg);
+    }
+  }
+  function fallbackCopy(text, msg) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast(msg); } catch {}
+    ta.remove();
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // URL ?pack= hydration with unknown-ID warning banner
+  function readPackFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('pack');
+    if (!raw) return;
+    const ids = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    const valid = [];
+    const unknown = [];
+    for (const id of ids) {
+      if (byId.has(id)) {
+        if (!valid.includes(id)) valid.push(id);
+      } else {
+        unknown.push(id);
+      }
+    }
+    state.pack = valid;
+    if (unknown.length > 0) {
+      document.getElementById('unknownBannerText').textContent =
+        `${unknown.length} unknown/renamed card ID(s) skipped from ?pack=: ${unknown.join(', ')}`;
+      document.getElementById('unknownBanner').classList.add('show');
+    }
+  }
+
+  function syncPackUrl() {
+    const url = new URL(window.location.href);
+    if (state.pack.length > 0) url.searchParams.set('pack', state.pack.join(','));
+    else url.searchParams.delete('pack');
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  // Inverted + fuzzy search (MiniSearch-style zero-dep weighting)
+  function levenshtein(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return 2;
+    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        dp[i][j] = a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+    return dp[a.length][b.length];
+  }
+
+  function tokenize(s) {
+    return s.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((t) => t.length >= 2);
+  }
+
+  function searchCards(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) return DATA.cards.map((card) => ({ card, score: 1 }));
+    const qTokens = tokenize(q);
+    return DATA.cards
+      .map((card) => {
+        let score = 0;
+        const fields = [
+          { text: card.symptom_aliases.join(' ').toLowerCase(), w: 7 },
+          { text: card.context_nouns.join(' ').toLowerCase(), w: 5 },
+          { text: card.symptom_en.toLowerCase(), w: 5 },
+          { text: card.general_vocab.join(' ').toLowerCase(), w: 4 },
+          { text: card.technical_vocab.join(' ').toLowerCase(), w: 4 },
+          { text: (card.id + ' ' + card.title).toLowerCase(), w: 4 },
+          { text: card.summary.toLowerCase(), w: 1.5 },
+        ];
+        if (card.symptom_aliases.some((a) => a.toLowerCase().includes(q))) score += 12;
+        for (const qt of qTokens) {
+          for (const f of fields) {
+            if (f.text.includes(qt)) {
+              score += f.w;
+            } else if (qt.length >= 4) {
+              const fWords = tokenize(f.text);
+              if (fWords.some((fw) => fw.length >= 4 && levenshtein(qt, fw) <= 1)) {
+                score += f.w * 0.55;
+              }
+            }
+          }
+        }
+        return { card, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score);
+  }
+
+  function renderMetrics() {
+    const st = DATA.stats;
+    const comp = Math.round((1 - st.avg_stub_tokens / st.avg_raw_tokens) * 100);
+    document.getElementById('metricsStrip').innerHTML = `
+      <div><div class="metric-k">Concepts</div><div class="metric-v">${st.total_cards} cards / 5 pillars</div></div>
+      <div><div class="metric-k">llms.txt (EN)</div><div class="metric-v">~${st.llms_tokens} tok (${st.routing_mode})</div></div>
+      <div><div class="metric-k">Stub vs Raw</div><div class="metric-v">~${st.avg_stub_tokens} vs ~${st.avg_raw_tokens} tok</div></div>
+      <div><div class="metric-k">Agent Savings</div><div class="metric-v">${comp}% smaller</div></div>
+    `;
+  }
+
+  function renderPillars() {
+    const strip = document.getElementById('pillarStrip');
+    const items = [['all', 'All (8)'], ...Object.entries(DATA.pillars).map(([k, v]) => [k, v.label])];
+    strip.innerHTML = items.map(([k, label]) =>
+      `<button class="chip ${state.pillar === k ? 'active' : ''}" data-pillar="${k}">${esc(label)}</button>`
+    ).join('');
+    strip.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.pillar = btn.dataset.pillar;
+        renderPillars();
+        renderConcepts();
+      });
+    });
+  }
+
+  function renderConcepts() {
+    const list = document.getElementById('conceptList');
+    const cards = state.pillar === 'all' ? DATA.cards : DATA.cards.filter((c) => c.pillar === state.pillar);
+    list.innerHTML = cards.map((c) => {
+      const isOpen = state.openId === c.id;
+      const inPack = state.pack.includes(c.id);
+      const ping = state.pings[c.id] || {};
+      const vocab = state.layer === 'general' ? c.general_vocab : c.technical_vocab;
+      const vocabLabel = state.layer === 'general' ? 'General (Taste / Mental Model)' : 'Technical (Mechanism / Protocol)';
+      const paramsEntries = Object.entries(c.params || {}).map(([k, v]) => {
+        const d = typeof v === 'object' ? `${v.default}${v.range ? ` (range ${v.range})` : ''}` : v;
+        return `<code>${esc(k)}=${esc(d)}</code>`;
+      }).join(' · ');
+
+      const contrastHtml = (c.contrast_with || []).map((slug) => {
+        if (byId.has(slug)) {
+          return `<button class="jump-btn" data-jump="${esc(slug)}" style="padding:1px 6px; font-family:var(--mono); font-size:11px;">${esc(slug)} →</button>`;
+        }
+        return `<span class="tag">${esc(slug)}</span>`;
+      }).join(' ');
+
+      const labBtn = c.visual === 'lab-hover-corridor'
+        ? `<button class="open-lab-btn" data-lab="labHover">Open Hover Lab ↗</button>`
+        : c.visual === 'lab-pass-k'
+          ? `<button class="open-lab-btn" data-lab="labPassK">Open pass@k Calc ↗</button>`
+          : '';
+
+      return `
+      <article class="card ${isOpen ? 'open' : ''}" id="card-${esc(c.id)}">
+        <div class="card-head">
+          <button class="card-title-btn" data-toggle="${esc(c.id)}">
+            <div class="card-title">
+              ${esc(c.title)}
+              <span class="tag ${c.status === 'proven' ? 'proven' : ''}">${esc(c.status)}</span>
+              <span class="tag">${esc(c.verify_type)}</span>
+            </div>
+            <div class="card-meta">
+              <span>${esc(c.pillar)}</span>
+              <span>·</span>
+              <span class="tabular">stub ~${c.stub_tokens} tok</span>
+              <span>·</span>
+              <span>${esc(vocab.join(', '))}</span>
+            </div>
+            <div class="card-symptom">${esc(c.symptom_en)}</div>
+          </button>
+          <button class="pack-btn ${inPack ? 'selected' : ''}" data-pack="${esc(c.id)}">${inPack ? '✓ In Pack' : '+ Pack'}</button>
+        </div>
+
+        <div class="card-body">
+          <div class="block warn">
+            <div class="block-label">Check / Disprove First (anti-false-confidence gate)</div>
+            <div style="font-size:12.5px;">${esc(c.disprove_first)}</div>
+          </div>
+
+          <div class="nf-grid">
+            <div class="nf-box bad">
+              <div class="block-label">Failure Mode</div>
+              <div>${esc(c.failure_mode)}</div>
+            </div>
+            <div class="nf-box ok">
+              <div class="block-label">Normal</div>
+              <div>${esc(c.normal_mode)}</div>
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="block-label">${esc(vocabLabel)}</div>
+            <div class="vocab-row">${vocab.map((v) => `<span class="tag">${esc(v)}</span>`).join('')}</div>
+            ${state.layer === 'technical' && paramsEntries ? `<div style="font-size:11.5px; color:var(--fg-muted); margin-top:6px;">${paramsEntries}<br><span style="color:var(--fg-subtle);">${esc(c.params_note)}</span></div>` : ''}
+          </div>
+
+          <div class="block">
+            <div class="block-label">When Not To Use</div>
+            <ul style="margin:4px 0 0; padding-left:16px; font-size:12.5px; color:var(--fg-muted);">
+              ${c.when_not_to_use.map((x) => `<li>${esc(x)}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="block">
+            <div class="block-label">Verify (${esc(c.verify_type)})</div>
+            <ul style="margin:4px 0 0; padding-left:16px; font-size:12.5px; color:var(--fg-muted);">
+              ${c.verify_checks.map((x) => `<li>${esc(x)}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div>
+            <div class="block-label">Prompt Koreksi (fill [TRACE/REPRO] before sending)</div>
+            <div class="prompt-box">${esc(c.prompt_koreksi)}</div>
+            <div class="inline-actions">
+              <button class="primary copy-prompt-btn" data-id="${esc(c.id)}">Copy Prompt</button>
+              <button class="copy-stub-btn" data-id="${esc(c.id)}">Copy Agent Stub (~${c.stub_tokens} tok)</button>
+              ${labBtn}
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center; padding-top:4px; border-top:1px dashed var(--border);">
+            <div style="font-size:11.5px; color:var(--fg-subtle);">Confused with: ${contrastHtml || '—'}</div>
+            <div class="ping-row">
+              <span>Outcome ping:</span>
+              <button class="ping-btn ${ping.worked ? 'active' : ''}" data-ping="${esc(c.id)}" data-key="worked">Worked (${ping.worked || 0})</button>
+              <button class="ping-btn ${ping.wrong ? 'active' : ''}" data-ping="${esc(c.id)}" data-key="wrong">Wrong card (${ping.wrong || 0})</button>
+              <button class="ping-btn ${ping.overkill ? 'active' : ''}" data-ping="${esc(c.id)}" data-key="overkill">Overkill (${ping.overkill || 0})</button>
+            </div>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+
+    list.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => {
+      state.openId = state.openId === b.dataset.toggle ? null : b.dataset.toggle;
+      renderConcepts();
+    }));
+    list.querySelectorAll('[data-pack]').forEach((b) => b.addEventListener('click', () => togglePack(b.dataset.pack)));
+    list.querySelectorAll('.copy-prompt-btn').forEach((b) => b.addEventListener('click', () => {
+      copyText(byId.get(b.dataset.id).prompt_koreksi, 'Copied prompt — attach real trace!');
+    }));
+    list.querySelectorAll('.copy-stub-btn').forEach((b) => b.addEventListener('click', () => {
+      copyText(byId.get(b.dataset.id).agent_stub, 'Copied compiled stub');
+    }));
+    list.querySelectorAll('.jump-btn').forEach((b) => b.addEventListener('click', () => {
+      state.pillar = 'all'; state.openId = b.dataset.jump;
+      renderPillars(); renderConcepts();
+      document.getElementById('card-' + b.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    list.querySelectorAll('.open-lab-btn').forEach((b) => b.addEventListener('click', () => {
+      switchView('labs');
+      document.getElementById(b.dataset.lab)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    list.querySelectorAll('.ping-btn').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.ping, k = b.dataset.key;
+      state.pings[id] = state.pings[id] || {};
+      state.pings[id][k] = (state.pings[id][k] || 0) + 1;
+      localStorage.setItem('lv_pings_v12', JSON.stringify(state.pings));
+      renderConcepts();
+      showToast(`Logged: ${k}`);
+    }));
+  }
+
+  function buildPackText(evidence) {
+    const ev = (evidence || '').trim() || '<paste failing trace / viewport / repro line>';
+    const body = state.pack.map((id) => byId.get(id).agent_stub).join('\n\n');
+    return [
+      '# Active Review Constraints (lv-pack v1.2 — apply strictly)',
+      `Evidence provided: ${ev}`,
+      '',
+      body,
+      '',
+      'If any rule conflicts with repo constraints, stop and flag the trade-off instead of silently dropping it.',
+    ].join('\n');
+  }
+
+  function togglePack(id) {
+    const idx = state.pack.indexOf(id);
+    if (idx === -1) state.pack.push(id);
+    else state.pack.splice(idx, 1);
+    syncPackUrl();
+    renderPackBar();
+    renderConcepts();
+  }
+
+  function renderPackBar() {
+    const bar = document.getElementById('packBar');
+    if (state.pack.length === 0) {
+      bar.classList.remove('show');
+      return;
+    }
+    const text = buildPackText(document.getElementById('packEvidenceInput').value);
+    document.getElementById('packCount').textContent = state.pack.length;
+    document.getElementById('packEstTok').textContent = '~' + estTokens(text);
+    bar.classList.add('show');
+  }
+
+  function renderAgentView() {
+    document.getElementById('llmsMeta').textContent = `~${DATA.stats.llms_tokens} tokens (cap: 800) · routing: ${DATA.stats.routing_mode} · split triggers above 35 cards`;
+    document.getElementById('llmsPreview').textContent = DATA.llms_txt;
+    document.getElementById('stubsPreview').innerHTML = DATA.cards.map((c) =>
+      `<div>
+        <div class="card-meta" style="margin-bottom:4px;">dist/agent/${esc(c.id)}.md · ~${c.stub_tokens} tok (down from ~${c.raw_tokens} raw)</div>
+        <pre class="prompt-box" style="overflow-x:auto;">${esc(c.agent_stub)}</pre>
+      </div>`
+    ).join('');
+  }
+
+  function switchView(v) {
+    state.view = v;
+    document.getElementById('viewConcepts').classList.toggle('hidden', v !== 'concepts');
+    document.getElementById('viewLabs').classList.toggle('hidden', v !== 'labs');
+    document.getElementById('viewAgent').classList.toggle('hidden', v !== 'agent');
+    document.getElementById('navConcepts').classList.toggle('active', v === 'concepts');
+    document.getElementById('navLabs').classList.toggle('active', v === 'labs');
+    document.getElementById('navAgent').classList.toggle('active', v === 'agent');
+    document.getElementById('pillarStrip').classList.toggle('hidden', v !== 'concepts');
+    document.getElementById('layerToggle').classList.toggle('hidden', v !== 'concepts');
+    if (v === 'agent') renderAgentView();
+    if (v === 'labs') renderPassK();
+  }
+
+  // Search modal
+  function openSearch() {
+    document.getElementById('searchModal').classList.add('open');
+    const inp = document.getElementById('searchInput');
+    inp.value = '';
+    renderSearchResults('');
+    setTimeout(() => inp.focus(), 10);
+  }
+  function closeSearch() { document.getElementById('searchModal').classList.remove('open'); }
+  function renderSearchResults(q) {
+    const res = searchCards(q);
+    const box = document.getElementById('searchResults');
+    if (res.length === 0) {
+      box.innerHTML = `
+        <div style="padding:18px 8px; text-align:center;">
+          <div style="font-size:13px; color:var(--fg-muted);">No matching card for "<strong>${esc(q)}</strong>".</div>
+          <div style="font-size:11.5px; color:var(--fg-subtle); margin:4px 0 12px;">Capture it in 5 seconds instead of losing the insight.</div>
+          <button class="primary" id="noHitCaptureBtn">Capture "${esc(q.slice(0, 40))}" to Inbox</button>
+        </div>`;
+      document.getElementById('noHitCaptureBtn').addEventListener('click', () => {
+        closeSearch();
+        openInbox(q);
+      });
+      return;
+    }
+    box.innerHTML = res.map(({ card }) => `
+      <button class="search-item" data-pick="${esc(card.id)}">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <strong style="font-size:13px;">${esc(card.title)}</strong>
+          <span class="mono" style="font-size:10.5px; color:var(--fg-subtle);">${esc(card.pillar)} · ~${card.stub_tokens} tok</span>
+        </div>
+        <div style="font-size:12px; color:var(--fg-muted);">${esc(card.symptom_en)}</div>
+      </button>
+    `).join('');
+    box.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+      closeSearch();
+      state.pillar = 'all';
+      state.openId = b.dataset.pick;
+      switchView('concepts');
+      renderPillars();
+      renderConcepts();
+      setTimeout(() => document.getElementById('card-' + b.dataset.pick)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 20);
+    }));
+  }
+
+  // Inbox modal
+  function updateInboxPreview() {
+    const text = document.getElementById('inboxText').value.trim() || 'describe what felt wrong';
+    const ctx = document.getElementById('inboxCtx').value.trim() || 'local';
+    const date = new Date().toISOString().slice(0, 10);
+    const line = `- ${date} | ${text} | ${ctx}`;
+    document.getElementById('inboxLinePreview').textContent = line;
+    const shortTitle = text.slice(0, 72);
+    const body = encodeURIComponent(`**Note:** ${text}\n**Context:** ${ctx}\n**Inbox line:** \`${line}\``);
+    const title = encodeURIComponent(`[inbox] ${shortTitle}`);
+    document.getElementById('githubIssueLink').href =
+      `https://github.com/${DATA.repo_slug}/issues/new?labels=inbox&title=${title}&body=${body}`;
+  }
+  function openInbox(prefill = '') {
+    document.getElementById('inboxText').value = prefill;
+    updateInboxPreview();
+    document.getElementById('inboxModal').classList.add('open');
+    setTimeout(() => document.getElementById('inboxText').focus(), 10);
+  }
+
+  // ── Feel Lab 1: Hover Corridor ──
+  const ROW_INFO = [
+    ['hover-corridor', 'Keep panel open on diagonal pointer travel via aim-triangle + grace window.'],
+    ['state-completeness', 'Explicit idle / loading / empty / error / stale states with retryable recovery.'],
+    ['spring-motion', 'Interruptible transform-only damped springs honoring prefers-reduced-motion.'],
+    ['tool-compaction', 'Compact noisy tool dumps while preserving unique error lines on disk.'],
+    ['idempotent-retry', 'Atomic idempotency key + bounded backoff + dead-letter queue for side-effects.'],
+  ];
+  let crMode = 'corridor';
+  let crOpen = null;
+  let crCloses = 0;
+  let crLastLeave = null;
+  let crOpenTimer = null;
+  let crGraceTimer = null;
+  let crRestTimer = null;
+
+  const crStage = document.getElementById('corridorStage');
+  const crPreview = document.getElementById('corridorPreview');
+  const crPoly = document.getElementById('corridorPoly');
+  const crPt = document.getElementById('corridorPt');
+
+  function setCrState(s) { document.getElementById('crState').textContent = s; }
+  function getCrParams() {
+    return {
+      open: Number(document.getElementById('slOpen').value),
+      rest: Number(document.getElementById('slRest').value),
+      grace: Number(document.getElementById('slGrace').value),
+    };
+  }
+  function showRow(idx) {
+    crOpen = idx;
+    document.querySelectorAll('.corridor-row').forEach((r) => r.classList.toggle('active', Number(r.dataset.row) === idx));
+    if (idx === null) {
+      crPreview.classList.remove('open');
+      crPoly.setAttribute('visibility', 'hidden');
+      crPt.setAttribute('visibility', 'hidden');
+      setCrState('IDLE');
+      return;
+    }
+    const [t, d] = ROW_INFO[idx];
+    document.getElementById('previewTag').textContent = `Row 0${idx + 1} (${crMode === 'corridor' ? 'aim-triangle' : 'naive 1px'})`;
+    document.getElementById('previewTitle').textContent = t;
+    document.getElementById('previewDesc').textContent = d;
+    crPreview.classList.add('open');
+    setCrState('OPEN');
+  }
+
+  function pointInTri(px, py, ax, ay, bx, by, cx, cy) {
+    const sign = (x1, y1, x2, y2, x3, y3) => (x1 - x3) * (y2 - y3) - (x2 - x3) * (y1 - y3);
+    const d1 = sign(px, py, ax, ay, bx, by);
+    const d2 = sign(px, py, bx, by, cx, cy);
+    const d3 = sign(px, py, cx, cy, ax, ay);
+    const hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+    const hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+    return !(hasNeg && hasPos);
+  }
+
+  function updateCorridorGeom(clientX, clientY) {
+    if (crOpen === null || crMode !== 'corridor' || !crLastLeave) return false;
+    const sr = crStage.getBoundingClientRect();
+    const pr = crPreview.getBoundingClientRect();
+    const ax = crLastLeave.x - sr.left;
+    const ay = crLastLeave.y - sr.top;
+    const bx = pr.left - sr.left;
+    const by = pr.top - sr.top - 10;
+    const cx = pr.left - sr.left;
+    const cy = pr.bottom - sr.top + 10;
+    const px = clientX - sr.left;
+    const py = clientY - sr.top;
+    crPoly.setAttribute('points', `${ax},${ay} ${bx},${by} ${cx},${cy}`);
+    crPoly.setAttribute('visibility', 'visible');
+    crPt.setAttribute('cx', ax);
+    crPt.setAttribute('cy', ay);
+    crPt.setAttribute('visibility', 'visible');
+    const inside = pointInTri(px, py, ax, ay, bx, by, cx, cy);
+    document.getElementById('crTri').textContent = String(inside);
+    return inside;
+  }
+
+  function closePanel() {
+    if (crOpen !== null) {
+      crCloses++;
+      document.getElementById('crCloses').textContent = crCloses;
+    }
+    crLastLeave = null;
+    showRow(null);
+  }
+
+  document.querySelectorAll('.corridor-row').forEach((row) => {
+    const idx = Number(row.dataset.row);
+    row.addEventListener('pointerenter', () => {
+      clearTimeout(crGraceTimer);
+      clearTimeout(crRestTimer);
+      const p = getCrParams();
+      if (crMode === 'naive') {
+        showRow(idx);
+        return;
+      }
+      if (crOpen === null) {
+        setCrState(`OPEN_DELAY (${p.open}ms)`);
+        clearTimeout(crOpenTimer);
+        crOpenTimer = setTimeout(() => showRow(idx), p.open);
+      } else if (crOpen === idx) {
+        setCrState('OPEN');
+      } else {
+        setCrState(`REST_WAIT (${p.rest}ms)`);
+        crRestTimer = setTimeout(() => showRow(idx), p.rest);
+      }
+    });
+    row.addEventListener('pointerleave', (e) => {
+      clearTimeout(crOpenTimer);
+      clearTimeout(crRestTimer);
+      if (crMode === 'naive') {
+        const toPreview = crPreview.contains(e.relatedTarget);
+        if (!toPreview) closePanel();
+        return;
+      }
+      if (crOpen === null) return;
+      if (crPreview.contains(e.relatedTarget)) return;
+      crLastLeave = { x: e.clientX, y: e.clientY };
+      const p = getCrParams();
+      setCrState(`GRACE (${p.grace}ms)`);
+      clearTimeout(crGraceTimer);
+      crGraceTimer = setTimeout(() => closePanel(), p.grace);
+    });
+  });
+
+  crStage.addEventListener('pointermove', (e) => {
+    if (crMode !== 'corridor' || crOpen === null) return;
+    if (crPreview.contains(e.target)) {
+      clearTimeout(crGraceTimer);
+      crPoly.setAttribute('visibility', 'hidden');
+      crPt.setAttribute('visibility', 'hidden');
+      setCrState('IN_PREVIEW');
+      return;
+    }
+    if (crLastLeave) {
+      const inside = updateCorridorGeom(e.clientX, e.clientY);
+      if (inside) {
+        clearTimeout(crGraceTimer);
+        setCrState('IN_CORRIDOR');
+        crGraceTimer = setTimeout(() => closePanel(), getCrParams().grace + 140);
+      }
+    }
+  });
+  crStage.addEventListener('pointerleave', () => {
+    clearTimeout(crOpenTimer);
+    clearTimeout(crRestTimer);
+    clearTimeout(crGraceTimer);
+    closePanel();
+  });
+  document.getElementById('previewAction').addEventListener('click', () => {
+    showToast(`Hit ${ROW_INFO[crOpen || 0][0]}!`);
+  });
+  document.getElementById('crReset').addEventListener('click', () => {
+    crCloses = 0; document.getElementById('crCloses').textContent = '0';
+  });
+  document.querySelectorAll('#corridorMode button').forEach((b) => b.addEventListener('click', () => {
+    crMode = b.dataset.mode;
+    document.querySelectorAll('#corridorMode button').forEach((x) => x.classList.toggle('active', x === b));
+    closePanel();
+    crCloses = 0; document.getElementById('crCloses').textContent = '0';
+  }));
+  ['slOpen', 'slRest', 'slGrace'].forEach((id, i) => {
+    const out = ['valOpen', 'valRest', 'valGrace'][i];
+    document.getElementById(id).addEventListener('input', (e) => {
+      document.getElementById(out).textContent = e.target.value + 'ms';
+    });
+  });
+
+  // ── Feel Lab 2: pass@k vs pass^n ──
+  function renderPassK() {
+    const p = Number(document.getElementById('slP').value);
+    const k = Number(document.getElementById('slK').value);
+    const n = Number(document.getElementById('slN').value);
+    const c = Number(document.getElementById('slC').value);
+    document.getElementById('valP').textContent = p.toFixed(2);
+    document.getElementById('valK').textContent = k;
+    document.getElementById('valN').textContent = n;
+    document.getElementById('valC').textContent = '$' + c.toFixed(2);
+
+    const passAtK = 1 - Math.pow(1 - p, k);
+    const passPowN = Math.pow(p, n);
+    document.getElementById('kpiAtK').textContent = (passAtK * 100).toFixed(1) + '%';
+    document.getElementById('kpiPowN').textContent = (passPowN * 100).toFixed(1) + '%';
+    const effCost = (n * c) / Math.max(passPowN, 0.001);
+    document.getElementById('kpiCost').textContent = '$' + effCost.toFixed(2);
+
+    const svg = document.getElementById('passKSvg');
+    const style = getComputedStyle(document.documentElement);
+    const okCol = style.getPropertyValue('--ok').trim();
+    const badCol = style.getPropertyValue('--bad').trim();
+    const fgSub = style.getPropertyValue('--fg-subtle').trim();
+    const bdr = style.getPropertyValue('--border').trim();
+
+    const maxBar = 460;
+    const wAt = Math.max(2, passAtK * maxBar);
+    const wPow = Math.max(2, passPowN * maxBar);
+    svg.innerHTML = `
+      <text x="16" y="34" fill="${fgSub}" font-size="11" font-family="ui-monospace,monospace">pass@${k}</text>
+      <rect x="86" y="20" width="${maxBar}" height="22" rx="3" fill="${bdr}" opacity="0.45"/>
+      <rect x="86" y="20" width="${wAt.toFixed(1)}" height="22" rx="3" fill="${okCol}"/>
+      <text x="558" y="35" fill="${okCol}" font-size="12" font-family="ui-monospace,monospace" font-weight="600">${(passAtK * 100).toFixed(1)}%</text>
+
+      <text x="16" y="76" fill="${fgSub}" font-size="11" font-family="ui-monospace,monospace">pass^${n}</text>
+      <rect x="86" y="62" width="${maxBar}" height="22" rx="3" fill="${bdr}" opacity="0.45"/>
+      <rect x="86" y="62" width="${wPow.toFixed(1)}" height="22" rx="3" fill="${badCol}"/>
+      <text x="558" y="77" fill="${badCol}" font-size="12" font-family="ui-monospace,monospace" font-weight="600">${(passPowN * 100).toFixed(1)}%</text>
+
+      <text x="16" y="109" fill="${fgSub}" font-size="10.5" font-family="ui-monospace,monospace">Gap: ${((passAtK - passPowN) * 100).toFixed(1)} pts between demo best-of-${k} and unattended ${n}-step chain (p=${p.toFixed(2)})</text>
+    `;
+  }
+  ['slP', 'slK', 'slN', 'slC'].forEach((id) => document.getElementById(id).addEventListener('input', renderPassK));
+
+  // Event bindings
+  document.getElementById('navConcepts').addEventListener('click', () => switchView('concepts'));
+  document.getElementById('navLabs').addEventListener('click', () => switchView('labs'));
+  document.getElementById('navAgent').addEventListener('click', () => switchView('agent'));
+  document.querySelectorAll('#layerToggle button').forEach((b) => b.addEventListener('click', () => {
+    state.layer = b.dataset.layer;
+    document.querySelectorAll('#layerToggle button').forEach((x) => x.classList.toggle('active', x === b));
+    renderConcepts();
+  }));
+  document.getElementById('openSearchBtn').addEventListener('click', openSearch);
+  document.getElementById('closeSearchBtn').addEventListener('click', closeSearch);
+  document.getElementById('searchInput').addEventListener('input', (e) => renderSearchResults(e.target.value));
+  document.getElementById('searchModal').addEventListener('click', (e) => { if (e.target.id === 'searchModal') closeSearch(); });
+
+  document.getElementById('openInboxBtn').addEventListener('click', () => openInbox(''));
+  document.getElementById('closeInboxBtn').addEventListener('click', () => document.getElementById('inboxModal').classList.remove('open'));
+  document.getElementById('inboxModal').addEventListener('click', (e) => { if (e.target.id === 'inboxModal') document.getElementById('inboxModal').classList.remove('open'); });
+  document.getElementById('inboxText').addEventListener('input', updateInboxPreview);
+  document.getElementById('inboxCtx').addEventListener('input', updateInboxPreview);
+  document.getElementById('copyInboxBtn').addEventListener('click', () => copyText(document.getElementById('inboxLinePreview').textContent, 'Copied 1-line inbox note'));
+
+  document.getElementById('clearPackBtn').addEventListener('click', () => {
+    state.pack = []; syncPackUrl(); renderPackBar(); renderConcepts();
+  });
+  document.getElementById('openPackBtn').addEventListener('click', () => {
+    document.getElementById('packModal').classList.add('open');
+    const update = () => {
+      const text = buildPackText(document.getElementById('packEvidenceInput').value);
+      document.getElementById('packOutput').textContent = text;
+      document.getElementById('packTokenMeta').textContent = `~${estTokens(text)} tokens · ${state.pack.length} compiled stub(s) · zero unresolved templates`;
+    };
+    update();
+    document.getElementById('packEvidenceInput').oninput = update;
+  });
+  document.getElementById('closePackBtn').addEventListener('click', () => document.getElementById('packModal').classList.remove('open'));
+  document.getElementById('packModal').addEventListener('click', (e) => { if (e.target.id === 'packModal') document.getElementById('packModal').classList.remove('open'); });
+  document.getElementById('copyPackBtn').addEventListener('click', () => copyText(document.getElementById('packOutput').textContent, 'Copied Agent Pack'));
+  document.getElementById('copyPackUrlBtn').addEventListener('click', () => copyText(window.location.href, 'Copied ?pack= URL'));
+  document.getElementById('dismissUnknownBtn').addEventListener('click', () => document.getElementById('unknownBanner').classList.remove('show'));
+
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    document.getElementById('themeBtn').textContent = next === 'dark' ? 'Light' : 'Dark';
+    renderPassK();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openSearch();
+    } else if (e.key === 'Escape') {
+      closeSearch();
+      document.getElementById('packModal').classList.remove('open');
+      document.getElementById('inboxModal').classList.remove('open');
+    } else if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      e.preventDefault();
+      openSearch();
+    }
+  });
+
+  // Boot
+  readPackFromUrl();
+  renderMetrics();
+  renderPillars();
+  renderConcepts();
+  renderPackBar();
+  renderPassK();
+})();
+</script>
+</body>
+</html>

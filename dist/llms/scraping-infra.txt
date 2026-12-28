@@ -1,0 +1,4 @@
+# Scraping & Infra (scraping-infra)
+> Idempotent retries, dedup windows, DLQ, isolated sandbox boundaries. Read only matching dist/agent/<id>.md stubs.
+
+- idempotent-retry [deterministic] | Duplicate notifications, writes, or charges when a failed task retries -> dist/agent/idempotent-retry.md

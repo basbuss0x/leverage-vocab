@@ -1,0 +1,705 @@
+{
+  "version": "1.2",
+  "generated_at": "2026-12-28T05:41:46.477Z",
+  "repo_slug": "basbuss0x/leverage-vocab",
+  "pillars": {
+    "orchestration-context": {
+      "label": "Orchestration & Context",
+      "scope": "Long-horizon context rot, tool compaction, progressive index loading"
+    },
+    "routing-economics": {
+      "label": "Routing & Economics",
+      "scope": "Model routing, silent fallback degradation, effective cost per success"
+    },
+    "eval-trace-qa": {
+      "label": "Eval, Trace & QA",
+      "scope": "pass@k vs pass^k reliability gates, deterministic fixtures, trace inspection"
+    },
+    "ui-ux-taste": {
+      "label": "UI/UX Taste & Motion",
+      "scope": "Hover corridors, spring physics, empty/loading/error state completeness"
+    },
+    "scraping-infra": {
+      "label": "Scraping & Infra",
+      "scope": "Idempotent retries, dedup windows, DLQ, isolated sandbox boundaries"
+    }
+  },
+  "llms_txt": "# Leverage Vocabulary Index (v1.2 | EN-only agent routing)\n> Read ONLY 1-3 matching dist/agent/<id>.md stubs. Always execute CHECK FIRST before applying fixes.\n\n## Pillars\n- orchestration-context: Long-horizon context rot, tool compaction, progressive index loading (2 cards -> dist/llms/orchestration-context.txt)\n- routing-economics: Model routing, silent fallback degradation, effective cost per success (1 card -> dist/llms/routing-economics.txt)\n- eval-trace-qa: pass@k vs pass^k reliability gates, deterministic fixtures, trace inspection (1 card -> dist/llms/eval-trace-qa.txt)\n- ui-ux-taste: Hover corridors, spring physics, empty/loading/error state completeness (3 cards -> dist/llms/ui-ux-taste.txt)\n- scraping-infra: Idempotent retries, dedup windows, DLQ, isolated sandbox boundaries (1 card -> dist/llms/scraping-infra.txt)\n\n## Concepts (Flat — split activates above 35 cards)\n- cost-per-successful-task [routing-economics|deterministic] | Cheaper model/provider silently fails more often and costs more after retries -> dist/agent/cost-per-successful-task.md\n- hover-corridor [ui-ux-taste|perceptual] | Preview or submenu closes on diagonal pointer travel -> dist/agent/hover-corridor.md\n- idempotent-retry [scraping-infra|deterministic] | Duplicate notifications, writes, or charges when a failed task retries -> dist/agent/idempotent-retry.md\n- pass-power-k-gate [eval-trace-qa|deterministic] | Agent succeeds in a demo run but fails unpredictably in repeated real use -> dist/agent/pass-power-k-gate.md\n- progressive-context-loading [orchestration-context|trace] | Agent reads entire repo or bloated docs before finding one relevant rule -> dist/agent/progressive-context-loading.md\n- spring-motion [ui-ux-taste|perceptual] | UI or gesture motion feels robotic, abrupt, or disconnected from pointer velocity -> dist/agent/spring-motion.md\n- state-completeness [ui-ux-taste|deterministic] | Blank screen, endless spinner, or broken layout on empty/error data -> dist/agent/state-completeness.md\n- tool-compaction [orchestration-context|trace] | Long agent session forgets initial goal or degrades after noisy tool dumps -> dist/agent/tool-compaction.md",
+  "stats": {
+    "total_cards": 8,
+    "llms_tokens": 543,
+    "avg_raw_tokens": 686,
+    "avg_stub_tokens": 108,
+    "routing_mode": "flat"
+  },
+  "cards": [
+    {
+      "id": "cost-per-successful-task",
+      "pillar": "routing-economics",
+      "pillar_label": "Routing & Economics",
+      "status": "draft",
+      "verify_type": "deterministic",
+      "title": "Cost Per Successful Task",
+      "summary": "Mengukur ekonomi model/provider berdasarkan **biaya efektif untuk satu tugas yang benar-benar selesai**, bukan harga mentah per 1 juta token.",
+      "general_vocab": [
+        "unit-economics",
+        "quality-adjusted-cost"
+      ],
+      "technical_vocab": [
+        "cost-per-successful-task",
+        "degraded-fallback",
+        "per-token-routing"
+      ],
+      "context_nouns": [
+        "model",
+        "router",
+        "fallback",
+        "cheap",
+        "expensive",
+        "price",
+        "retry",
+        "budget",
+        "api",
+        "token",
+        "cost",
+        "billing",
+        "provider"
+      ],
+      "symptom_en": "Cheaper model/provider silently fails more often and costs more after retries",
+      "symptom_aliases": [
+        "model murah malah mahal",
+        "fallback diam-diam rusak",
+        "boros retry",
+        "biaya token bengkak",
+        "provider murah sering gagal",
+        "routing salah model"
+      ],
+      "disprove_first": "Rule out broken prompt/schema or 429s failing on all tiers.",
+      "contrast_with": [
+        "pass-power-k-gate"
+      ],
+      "related": [
+        "pass-power-k-gate"
+      ],
+      "params": {
+        "max_retries_before_escalate": {
+          "default": 2,
+          "range": "1-3"
+        }
+      },
+      "params_note": "Excludes human QA time.",
+      "visual": "none",
+      "evidence": [
+        {
+          "source": "@advenavena stack",
+          "verified": "2026-12",
+          "note": "Per-token routing + fallback only pays off when silent degradation is surfaced."
+        }
+      ],
+      "failure_mode": "Router memakai provider 5× lebih murah yang sering gagal diam-diam (*degraded fallback*) atau memicu retry berulang—akhirnya total biaya token dan waktu review manusia lebih mahal daripada model utama.",
+      "normal_mode": "Setiap fallback dicatat terang-terangan, retry dibatasi `max_retries_before_escalate` sebelum eskalasi ke tier lebih kuat, dan evaluasi menampilkan biaya efektif per sukses.",
+      "when_not_to_use": [
+        "Prototipe satu kali pakai atau beban kerja latensi ekstrem di mana kualitas tidak diukur berulang (cukup satu batas timeout dan log sederhana)."
+      ],
+      "verify_checks": [
+        "Bandingkan metrik 2 provider pada set tugas yang sama: `biaya_per_call * rata_rata_attempt / rasio_sukses`, plus catatan jumlah eskalasi dan waktu QA manusia."
+      ],
+      "prompt_koreksi": "Repro/trace: [TRACE/REPRO: paste provider retry count, fallback log, and $/call]. Route tasks by cost-per-successful-task instead of raw token price. Log every degraded fallback explicitly and escalate to a stronger tier after max_retries_before_escalate=2 failures of the same class. Note that token math excludes human QA time.",
+      "agent_must": "Rank by cost/success = attempts*cost/pass_rate; escalate after 2 same-class fails; log fallbacks.",
+      "agent_must_not": "Pick solely on $/1M tokens, retry schema errors, or fall back silently.",
+      "agent_verify": "Report pass rate, avg attempts, fallback count, $/success (note QA excluded).",
+      "agent_stub": "## [cost-per-successful-task] Cost Per Successful Task (routing-economics | deterministic)\n- CHECK FIRST: Rule out broken prompt/schema or 429s failing on all tiers.\n- MUST: Rank by cost/success = attempts*cost/pass_rate; escalate after 2 same-class fails; log fallbacks. (Excludes human QA time.)\n- MUST NOT: Pick solely on $/1M tokens, retry schema errors, or fall back silently.\n- VERIFY: Report pass rate, avg attempts, fallback count, $/success (note QA excluded).",
+      "raw_tokens": 684,
+      "stub_tokens": 118
+    },
+    {
+      "id": "hover-corridor",
+      "pillar": "ui-ux-taste",
+      "pillar_label": "UI/UX Taste & Motion",
+      "status": "proven",
+      "verify_type": "perceptual",
+      "title": "Hover Corridor Geometry",
+      "summary": "Menjaga panel pratinjau atau submenu tetap terbuka saat kursor bergerak diagonal menuju target memakai koridor segitiga (`aim-triangle` / *convex-hull bridge*) dan toleransi waktu singkat.",
+      "general_vocab": [
+        "forgiving-interaction",
+        "spatial-continuity"
+      ],
+      "technical_vocab": [
+        "hover-corridor-geometry",
+        "aim-triangle",
+        "convex-hull-bridge",
+        "coyote-grace-window"
+      ],
+      "context_nouns": [
+        "dropdown",
+        "submenu",
+        "popover",
+        "tooltip",
+        "preview",
+        "menu",
+        "hover",
+        "cursor",
+        "pointer"
+      ],
+      "symptom_en": "Preview or submenu closes on diagonal pointer travel",
+      "symptom_aliases": [
+        "preview nutup sendiri",
+        "tooltip kabur",
+        "hover kedip",
+        "diagonal hover bug",
+        "submenu flicker",
+        "dropdown nutup",
+        "menu terlalu sensitif"
+      ],
+      "disprove_first": "Rule out CSS margin gap, z-index clip, or parent remount first.",
+      "contrast_with": [
+        "instant-micro-tooltip",
+        "tap-to-toggle-drawer"
+      ],
+      "related": [
+        "state-completeness"
+      ],
+      "params": {
+        "open_delay_ms": {
+          "default": 220,
+          "range": "120-260"
+        },
+        "rest_timeout_ms": {
+          "default": 320,
+          "range": "200-400"
+        },
+        "coyote_grace_ms": {
+          "default": 180,
+          "range": "100-220"
+        }
+      },
+      "params_note": "Sparse lists; halve for dense UI.",
+      "visual": "lab-hover-corridor",
+      "evidence": [
+        {
+          "source": "nglif.com/colophon",
+          "verified": "2026-12",
+          "note": "Project row previews use convex-hull bridge + directional aim-triangle."
+        }
+      ],
+      "failure_mode": "Panel tertutup seketika saat pointer keluar 1px dari baris pemicu, atau berkedip ke baris tetangga saat melintas diagonal.",
+      "normal_mode": "Panel bertahan selama vektor pointer mengarah ke area panel dalam jendela `coyote_grace_ms`, menunggu `open_delay_ms` sebelum membuka dari diam, dan baru berpindah baris setelah kursor berhenti selama `rest_timeout_ms`.",
+      "when_not_to_use": [
+        "Micro-tooltip teks singkat atau ikon aksi yang butuh umpan balik instan.",
+        "Perangkat layar sentuh (*touch-only*): ganti dengan *tap-to-toggle* atau drawer."
+      ],
+      "verify_checks": [
+        "Geser pointer diagonal dari tepi kiri baris ke sudut panel terjauh pada kecepatan sedang: nol event close/reopen.",
+        "Berhenti di baris tetangga >`rest_timeout_ms`: panel berpindah mulus."
+      ],
+      "prompt_koreksi": "Repro/trace: [TRACE/REPRO: confirm no CSS margin gap, z-index clip, or remount; attach selector/clip]. Implement directional aim-triangle hover intent with open_delay_ms=220, rest_timeout_ms=320, and coyote_grace_ms=180 (scale down for dense tables/menus). Keep instant hover for simple micro-tooltips and tap-to-toggle on touch-only inputs.",
+      "agent_must": "Aim-triangle bridge; open_delay=220ms, rest=320ms, grace=180ms.",
+      "agent_must_not": "Delay micro-tooltips/icons or use hover-only on touch (tap-to-toggle).",
+      "agent_verify": "Report diagonal drag flicker count, dwell switch, touch behavior.",
+      "agent_stub": "## [hover-corridor] Hover Corridor Geometry (ui-ux-taste | perceptual)\n- CHECK FIRST: Rule out CSS margin gap, z-index clip, or parent remount first.\n- MUST: Aim-triangle bridge; open_delay=220ms, rest=320ms, grace=180ms. (Sparse lists; halve for dense UI.)\n- MUST NOT: Delay micro-tooltips/icons or use hover-only on touch (tap-to-toggle).\n- VERIFY: Report diagonal drag flicker count, dwell switch, touch behavior.",
+      "raw_tokens": 728,
+      "stub_tokens": 104
+    },
+    {
+      "id": "idempotent-retry",
+      "pillar": "scraping-infra",
+      "pillar_label": "Scraping & Infra",
+      "status": "proven",
+      "verify_type": "deterministic",
+      "title": "Idempotent Retry & Dedup Window",
+      "summary": "Menjamin bahwa pengulangan tugas akibat timeout jaringan atau crash worker hanya menghasilkan **tepat satu efek samping** (*Action / Record / Retry*).",
+      "general_vocab": [
+        "safe-failure",
+        "blast-radius-containment"
+      ],
+      "technical_vocab": [
+        "idempotency-key",
+        "dedup-window",
+        "exponential-backoff",
+        "dead-letter-queue"
+      ],
+      "context_nouns": [
+        "retry",
+        "duplicate",
+        "notif",
+        "webhook",
+        "queue",
+        "job",
+        "worker",
+        "email",
+        "payment",
+        "post",
+        "timeout",
+        "dobel",
+        "ganda"
+      ],
+      "symptom_en": "Duplicate notifications, writes, or charges when a failed task retries",
+      "symptom_aliases": [
+        "notif dobel",
+        "eksekusi ganda",
+        "pesan kekirim dua kali",
+        "webhook duplikat",
+        "retry bikin dobel",
+        "write ganda pas timeout",
+        "job jalan dua kali"
+      ],
+      "disprove_first": "Rule out double UI submit or duplicate worker/cron first.",
+      "contrast_with": [
+        "cost-per-successful-task"
+      ],
+      "related": [
+        "pass-power-k-gate"
+      ],
+      "params": {
+        "max_attempts": {
+          "default": 3,
+          "range": "2-5"
+        },
+        "dedup_ttl_hours": {
+          "default": 24,
+          "range": "1-72"
+        }
+      },
+      "params_note": "TTL >= upstream max retry window.",
+      "visual": "none",
+      "evidence": [
+        {
+          "source": "nglif.com",
+          "verified": "2026-12",
+          "note": "Action / Record / Retry with idempotency prevents double side-effects in notification queues."
+        }
+      ],
+      "failure_mode": "Request pertama sebenarnya berhasil tetapi respons putus di tengah jalan; worker melakukan retry buta sehingga notifikasi, email, atau mutasi database terjadi dua kali.",
+      "normal_mode": "Setiap aksi membawa `idempotency_key` unik yang dicatat secara atomik selama `dedup_ttl_hours`, retry dibatasi `max_attempts` dengan *exponential backoff*, dan error permanen (4xx kecuali 408/429) langsung masuk *dead-letter queue*.",
+      "when_not_to_use": [
+        "Operasi baca murni (`GET`, SELECT tanpa mutasi) yang sudah aman diulang secara alami—jangan menambah tabel kunci dedup tanpa efek samping."
+      ],
+      "verify_checks": [
+        "Kirim dua request identik dengan `idempotency_key` sama secara paralel/berurutan: tepat 1 side-effect tercatat.",
+        "Simulasikan error 400 permanen: tidak di-retry dan langsung diarahkan ke DLQ."
+      ],
+      "prompt_koreksi": "Repro/trace: [TRACE/REPRO: confirm not duplicate UI click/cron; paste job/webhook ID and retry log]. Guard retried side-effects with an atomic idempotency key stored for dedup_ttl_hours=24h, bounded exponential backoff (max_attempts=3), and a dead-letter queue. Never blindly retry non-idempotent POSTs or terminal 4xx errors.",
+      "agent_must": "Atomic idempotency key (TTL=24h), backoff max=3, DLQ.",
+      "agent_must_not": "Blind-retry non-idempotent POST or terminal 4xx (except 408/429).",
+      "agent_verify": "Prove duplicate key => 1 side-effect; terminal 4xx => DLQ.",
+      "agent_stub": "## [idempotent-retry] Idempotent Retry & Dedup Window (scraping-infra | deterministic)\n- CHECK FIRST: Rule out double UI submit or duplicate worker/cron first.\n- MUST: Atomic idempotency key (TTL=24h), backoff max=3, DLQ. (TTL >= upstream max retry window.)\n- MUST NOT: Blind-retry non-idempotent POST or terminal 4xx (except 408/429).\n- VERIFY: Prove duplicate key => 1 side-effect; terminal 4xx => DLQ.",
+      "raw_tokens": 701,
+      "stub_tokens": 101
+    },
+    {
+      "id": "pass-power-k-gate",
+      "pillar": "eval-trace-qa",
+      "pillar_label": "Eval, Trace & QA",
+      "status": "proven",
+      "verify_type": "deterministic",
+      "title": "pass@k vs pass^k Gate",
+      "summary": "Membedakan **kapabilitas puncak** (`pass@k`: berhasil minimal 1× dari `k` percobaan) dari **keandalan nyata** (`pass^k`: berhasil *semua* `k` percobaan beruntun atau tiap langkah berantai).",
+      "general_vocab": [
+        "reliability-vs-peak-capability",
+        "release-discipline"
+      ],
+      "technical_vocab": [
+        "pass-at-k",
+        "pass-power-k",
+        "deterministic-eval-gate"
+      ],
+      "context_nouns": [
+        "eval",
+        "test",
+        "flaky",
+        "demo",
+        "benchmark",
+        "agent",
+        "retry",
+        "reliability",
+        "trace",
+        "cot",
+        "gate",
+        "regression"
+      ],
+      "symptom_en": "Agent succeeds in a demo run but fails unpredictably in repeated real use",
+      "symptom_aliases": [
+        "berhasil di demo gagal acak",
+        "agent flaky",
+        "kadang bisa kadang error",
+        "demo bagus produksi rusak",
+        "hasil ga konsisten",
+        "pass k",
+        "pass^k"
+      ],
+      "disprove_first": "Rule out flaky fixtures (clock/net/seed/state) before model variance.",
+      "contrast_with": [
+        "cost-per-successful-task"
+      ],
+      "related": [
+        "cost-per-successful-task"
+      ],
+      "params": {
+        "eval_trials_k": {
+          "default": 5,
+          "range": "3-10"
+        },
+        "min_pass_power_k": {
+          "default": 0.8,
+          "range": "0.7-0.95"
+        }
+      },
+      "params_note": "pass@k for exploration; pass^k for unattended.",
+      "visual": "lab-pass-k",
+      "evidence": [
+        {
+          "source": "eval-engineering-best-practice",
+          "verified": "2026-12",
+          "note": "p=0.85 gives pass@3=99.7% in demos yet p^10=19.7% over a 10-step chain."
+        }
+      ],
+      "failure_mode": "Perubahan prompt/tool diluluskan hanya karena 1 run demo hijau (`pass@3` tinggi), lalu meledak acak di alur produksi 10 langkah (`p^10` jatuh tajam).",
+      "normal_mode": "Evaluasi otomatis menjalankan `eval_trials_k` percobaan identik, menuntut ambang `min_pass_power_k` untuk alur otonom, dan menempelkan trace dari trial yang gagal.",
+      "when_not_to_use": [
+        "Sesi eksplorasi/riset kreatif di mana manusia langsung memilih 1 kandidat terbaik dari `k` hasil (di sana `pass@k` memang metrik yang tepat)."
+      ],
+      "verify_checks": [
+        "Jalankan suite eval sebanyak `eval_trials_k` kali tanpa mengubah seed/fixture dan laporkan rasio semua-hijau (`pass^k`) beserta trace kegagalan."
+      ],
+      "prompt_koreksi": "Repro/trace: [TRACE/REPRO: paste failing vs passing trial logs and trial count]. Do not approve this prompt/tool change on a single green run. Evaluate across eval_trials_k=5 repeated runs against deterministic fixtures, targeting pass^k >= 0.8 for unattended steps. Report both pass rate and exact failure traces; reserve pass@k for best-of-k human-picked exploration.",
+      "agent_must": "Run 5 repeated trials; gate unattended flows on pass^k >= 0.8.",
+      "agent_must_not": "Ship on 1 green run, loosen assertions, or confuse pass@k with pass^k.",
+      "agent_verify": "Report k-trial pass^k rate plus exact failing trial traces.",
+      "agent_stub": "## [pass-power-k-gate] pass@k vs pass^k Gate (eval-trace-qa | deterministic)\n- CHECK FIRST: Rule out flaky fixtures (clock/net/seed/state) before model variance.\n- MUST: Run 5 repeated trials; gate unattended flows on pass^k >= 0.8. (pass@k for exploration; pass^k for unattended.)\n- MUST NOT: Ship on 1 green run, loosen assertions, or confuse pass@k with pass^k.\n- VERIFY: Report k-trial pass^k rate plus exact failing trial traces.",
+      "raw_tokens": 696,
+      "stub_tokens": 109
+    },
+    {
+      "id": "progressive-context-loading",
+      "pillar": "orchestration-context",
+      "pillar_label": "Orchestration & Context",
+      "status": "proven",
+      "verify_type": "trace",
+      "title": "Progressive Context Loading",
+      "summary": "Memecah basis pengetahuan menjadi lapisan indeks super ramping → file daun spesifik, sehingga agent hanya menarik informasi yang dibutuhkan untuk tugas saat ini.",
+      "general_vocab": [
+        "progressive-disclosure",
+        "minimal-context"
+      ],
+      "technical_vocab": [
+        "progressive-context-loading",
+        "two-stage-index-routing",
+        "llms-txt-index"
+      ],
+      "context_nouns": [
+        "docs",
+        "repo",
+        "knowledge",
+        "llms",
+        "agents",
+        "skills",
+        "index",
+        "read",
+        "load",
+        "token",
+        "bloat",
+        "context"
+      ],
+      "symptom_en": "Agent reads entire repo or bloated docs before finding one relevant rule",
+      "symptom_aliases": [
+        "agent baca semua file",
+        "startup boros token",
+        "agents md kepanjangan",
+        "baca repo kebanyakan",
+        "index terlalu gendut",
+        "context kebanjiran"
+      ],
+      "disprove_first": "Rule out poor filenames or missing TOC forcing brute scans.",
+      "contrast_with": [
+        "tool-compaction"
+      ],
+      "related": [
+        "tool-compaction"
+      ],
+      "params": {
+        "index_max_tokens": {
+          "default": 800,
+          "range": "400-1000"
+        },
+        "max_leaf_reads": {
+          "default": 3,
+          "range": "1-5"
+        }
+      },
+      "params_note": "Split flat index past ~35-40 cards.",
+      "visual": "none",
+      "evidence": [
+        {
+          "source": "leverage-vocab v1.2 review",
+          "verified": "2026-12",
+          "note": "Two-stage routing keeps context bounded under ~1,500 tokens even at 500 entries."
+        }
+      ],
+      "failure_mode": "`AGENTS.md` membengkak jadi ribuan baris atau agent membaca puluhan file sekaligus hanya untuk menjawab satu bug UI.",
+      "normal_mode": "Agent membaca `llms.txt` (≤`index_max_tokens`, English-only), lalu membuka paling banyak `max_leaf_reads` stub terkompilasi yang relevan.",
+      "when_not_to_use": [
+        "Jika seluruh basis aturan proyek hanya 2–3 file kecil (<500 token total): lapisan indeks justru menambah satu round-trip tool call tanpa penghematan nyata."
+      ],
+      "verify_checks": [
+        "Beri agent tugas spesifik dan periksa log pembacaan file: pastikan hanya indeks + 1–`max_leaf_reads` file target yang dibaca."
+      ],
+      "prompt_koreksi": "Repro/trace: [TRACE/REPRO: list files agent loaded unnecessarily + token count]. Introduce a compact English-only index capped at index_max_tokens=800 tokens pointing to self-contained leaf files, and instruct the agent to load at most max_leaf_reads=3 leaf files per task. Skip indirection if total docs <500 tokens.",
+      "agent_must": "Read EN index (<=800 tok), then <= 3 compiled leaf stubs.",
+      "agent_must_not": "Load all docs upfront or dump bilingual aliases into llms.txt.",
+      "agent_verify": "Confirm read trace: 1 index + <= 3 leaf reads under budget.",
+      "agent_stub": "## [progressive-context-loading] Progressive Context Loading (orchestration-context | trace)\n- CHECK FIRST: Rule out poor filenames or missing TOC forcing brute scans.\n- MUST: Read EN index (<=800 tok), then <= 3 compiled leaf stubs. (Split flat index past ~35-40 cards.)\n- MUST NOT: Load all docs upfront or dump bilingual aliases into llms.txt.\n- VERIFY: Confirm read trace: 1 index + <= 3 leaf reads under budget.",
+      "raw_tokens": 658,
+      "stub_tokens": 104
+    },
+    {
+      "id": "spring-motion",
+      "pillar": "ui-ux-taste",
+      "pillar_label": "UI/UX Taste & Motion",
+      "status": "draft",
+      "verify_type": "perceptual",
+      "title": "Spring Motion & Follow-Through",
+      "summary": "Mengganti easing linier/durasi kaku dengan kurva pegas teredam yang mewarisi momentum pengguna dan dapat dipotong di tengah jalan (*interruptible*).",
+      "general_vocab": [
+        "physicality",
+        "weight-and-follow-through"
+      ],
+      "technical_vocab": [
+        "damped-harmonic-spring",
+        "stiffness-damping-mass",
+        "velocity-preservation"
+      ],
+      "context_nouns": [
+        "animation",
+        "motion",
+        "transition",
+        "ease",
+        "linear",
+        "drawer",
+        "modal",
+        "card",
+        "bouncy",
+        "stiff",
+        "robot",
+        "animasi"
+      ],
+      "symptom_en": "UI or gesture motion feels robotic, abrupt, or disconnected from pointer velocity",
+      "symptom_aliases": [
+        "animasi kaku",
+        "gerak kayak robot",
+        "transisi kasar",
+        "terlalu bouncy",
+        "animasi lebay",
+        "motion ga natural",
+        "easing patah"
+      ],
+      "disprove_first": "Rule out layout thrash (width/top/left) or frame drops first.",
+      "contrast_with": [
+        "reduced-motion-fade"
+      ],
+      "related": [
+        "hover-corridor"
+      ],
+      "params": {
+        "stiffness": {
+          "default": 320,
+          "range": "180-450"
+        },
+        "damping": {
+          "default": 28,
+          "range": "20-40"
+        },
+        "mass": {
+          "default": 1,
+          "range": "0.8-1.4"
+        }
+      },
+      "params_note": "Increase damping to cut overshoot.",
+      "visual": "none",
+      "evidence": [
+        {
+          "source": "@poteto",
+          "verified": "2026-12",
+          "note": "Physicality vocabulary (lean, rebound, travel) yields sharper visual direction."
+        }
+      ],
+      "failure_mode": "Elemen berpindah dengan `ease-in-out` tetap yang melambat aneh saat dibatalkan di tengah jalan, atau memantul berlebihan pada aksi harian yang sering diulang.",
+      "normal_mode": "Animasi hanya menggerakkan `transform`/`opacity` memakai pegas teredam (`stiffness`, `damping`, `mass`), halus saat diinterupsi, dan otomatis tenang bila `prefers-reduced-motion` aktif.",
+      "when_not_to_use": [
+        "Aksi berfrekuensi tinggi (switch tab rapat, hover row cepat, filter tabel): lebih baik transisi sangat singkat atau instan.",
+        "Pengguna dengan `prefers-reduced-motion: reduce`."
+      ],
+      "verify_checks": [
+        "Klik buka/tutup berulang cepat di tengah animasi: elemen berbalik arah mulus tanpa lompatan posisi.",
+        "Pastikan properti teranimasi hanya `transform`/`opacity` dan mode reduced-motion menonaktifkan gerak translasi."
+      ],
+      "prompt_koreksi": "Repro/trace: [TRACE/REPRO: confirm no width/height/top layout thrash; name element]. Replace fixed linear easing with interruptible spring motion (stiffness=320, damping=28, mass=1) on transform/opacity only, with prefers-reduced-motion fallback. Keep high-frequency utility toggles crisp with zero overshoot.",
+      "agent_must": "Transform/opacity only; spring k=320, c=28, m=1; reduced-motion fallback.",
+      "agent_must_not": "Bounce frequent utility UI (menus/filters) or block mid-motion interrupt.",
+      "agent_verify": "Confirm transform-only 60fps, interruptible reverse, reduced-motion mode.",
+      "agent_stub": "## [spring-motion] Spring Motion & Follow-Through (ui-ux-taste | perceptual)\n- CHECK FIRST: Rule out layout thrash (width/top/left) or frame drops first.\n- MUST: Transform/opacity only; spring k=320, c=28, m=1; reduced-motion fallback. (Increase damping to cut overshoot.)\n- MUST NOT: Bounce frequent utility UI (menus/filters) or block mid-motion interrupt.\n- VERIFY: Confirm transform-only 60fps, interruptible reverse, reduced-motion mode.",
+      "raw_tokens": 705,
+      "stub_tokens": 111
+    },
+    {
+      "id": "state-completeness",
+      "pillar": "ui-ux-taste",
+      "pillar_label": "UI/UX Taste & Motion",
+      "status": "proven",
+      "verify_type": "deterministic",
+      "title": "State Completeness",
+      "summary": "Memastikan setiap layar atau komponen berbasis data memiliki rancangan eksplisit untuk semua kondisi nyata—bukan hanya *happy path* saat data penuh.",
+      "general_vocab": [
+        "predictable-feedback",
+        "resilient-ui"
+      ],
+      "technical_vocab": [
+        "state-completeness",
+        "empty-loading-error-matrix",
+        "layout-shift-prevention"
+      ],
+      "context_nouns": [
+        "loading",
+        "empty",
+        "error",
+        "blank",
+        "spinner",
+        "skeleton",
+        "screen",
+        "flicker",
+        "flash",
+        "state",
+        "retry"
+      ],
+      "symptom_en": "Blank screen, endless spinner, or broken layout on empty/error data",
+      "symptom_aliases": [
+        "layar kosong",
+        "blank screen",
+        "loading muter terus",
+        "error ga jelas",
+        "state hilang",
+        "empty state jelek",
+        "tampilan loncat pas load"
+      ],
+      "disprove_first": "Rule out API 200-empty masking failure or swallowed rejection first.",
+      "contrast_with": [
+        "optimistic-update"
+      ],
+      "related": [
+        "hover-corridor"
+      ],
+      "params": {
+        "skeleton_delay_ms": {
+          "default": 150,
+          "range": "100-250"
+        }
+      },
+      "params_note": "Skip spinner on fast cached hits.",
+      "visual": "none",
+      "evidence": [
+        {
+          "source": "review-checklist",
+          "verified": "2026-12",
+          "note": "Most demo-only UIs ship only the happy populated state."
+        }
+      ],
+      "failure_mode": "Layar putih saat array kosong, teks \"Tidak ada data\" muncul sekejap sebelum fetch selesai, atau spinner berputar selamanya saat API error 500.",
+      "normal_mode": "Transisi jelas antara *loading* (tunda indikator selama `skeleton_delay_ms` agar tidak berkedip), *empty* (penjelasan singkat + aksi berikutnya), *error* (pesan manusiawi + tombol coba ulang), dan *populated*.",
+      "when_not_to_use": [
+        "Elemen teks/navigasi statis yang datanya selalu tersedia secara sinkron tanpa I/O."
+      ],
+      "verify_checks": [
+        "Paksa respons kosong `[]`, tunda jaringan >1s, dan simulasikan HTTP 500: tidak ada layar blank, tidak ada layout loncat, dan tombol retry benar-benar memicu request baru."
+      ],
+      "prompt_koreksi": "Repro/trace: [TRACE/REPRO: paste failing screen state, API status, or empty payload]. Implement explicit loading (delay indicator by skeleton_delay_ms=150), empty (with next action), error (with retry), and populated states. Never render empty state while fetching or leave spinners stuck on rejection.",
+      "agent_must": "Handle loading (delay=150ms), empty (+next action), error (+retry), stale, populated.",
+      "agent_must_not": "Show empty while fetching, freeze on error, or leak stack traces.",
+      "agent_verify": "Report checks for [], >1s load, HTTP 500 retry, populated.",
+      "agent_stub": "## [state-completeness] State Completeness (ui-ux-taste | deterministic)\n- CHECK FIRST: Rule out API 200-empty masking failure or swallowed rejection first.\n- MUST: Handle loading (delay=150ms), empty (+next action), error (+retry), stale, populated. (Skip spinner on fast cached hits.)\n- MUST NOT: Show empty while fetching, freeze on error, or leak stack traces.\n- VERIFY: Report checks for [], >1s load, HTTP 500 retry, populated.",
+      "raw_tokens": 632,
+      "stub_tokens": 109
+    },
+    {
+      "id": "tool-compaction",
+      "pillar": "orchestration-context",
+      "pillar_label": "Orchestration & Context",
+      "status": "proven",
+      "verify_type": "trace",
+      "title": "Tool Output Compaction",
+      "summary": "Menjaga anggaran perhatian (*attention budget*) agent pada sesi panjang dengan memadatkan keluaran tool mentah (HTML, log build, JSON besar) sebelum masuk ke jendela konteks.",
+      "general_vocab": [
+        "context-hygiene",
+        "attention-budgeting"
+      ],
+      "technical_vocab": [
+        "tool-output-compaction",
+        "context-rot",
+        "lost-in-the-middle"
+      ],
+      "context_nouns": [
+        "context",
+        "token",
+        "chat",
+        "prompt",
+        "memory",
+        "transcript",
+        "log",
+        "tool",
+        "truncation",
+        "compaction",
+        "spotlight",
+        "agent"
+      ],
+      "symptom_en": "Long agent session forgets initial goal or degrades after noisy tool dumps",
+      "symptom_aliases": [
+        "agent lupa tujuan awal",
+        "chat makin panjang makin ngelantur",
+        "context penuh",
+        "boros token",
+        "tool output kegedean",
+        "context rot",
+        "agent halu di akhir sesi"
+      ],
+      "disprove_first": "Rule out vague goal/prompt or wrong model tier before context size.",
+      "contrast_with": [
+        "progressive-context-loading"
+      ],
+      "related": [
+        "progressive-context-loading"
+      ],
+      "params": {
+        "max_tool_lines": {
+          "default": 80,
+          "range": "40-150"
+        },
+        "keep_tail_lines": {
+          "default": 30,
+          "range": "15-60"
+        }
+      },
+      "params_note": "Keep raw output on disk for grep.",
+      "visual": "none",
+      "evidence": [
+        {
+          "source": "@advenavena stack",
+          "verified": "2026-12",
+          "note": "Tool compaction (e.g., Spotlight) keeps long-horizon runs coherent."
+        }
+      ],
+      "failure_mode": "Satu perintah test atau curl membuang 3.000 baris log ke konteks, menenggelamkan instruksi awal dan menyebabkan *context rot* pada langkah-langkah berikutnya.",
+      "normal_mode": "Output di atas `max_tool_lines` diringkas (menyimpan baris error unik + `keep_tail_lines` terakhir), sementara file mentah disimpan di disk agar agent bisa `grep` hanya bagian yang diperlukan.",
+      "when_not_to_use": [
+        "Saat debugging diff/stack trace pendek yang seluruh isinya sudah di bawah `max_tool_lines`—jangan memotong konteks yang memang sudah ringkas."
+      ],
+      "verify_checks": [
+        "Jalankan perintah ber-output besar dan cek jumlah baris/token yang masuk ke prompt serta pastikan pesan error inti tidak ikut terbuang."
+      ],
+      "prompt_koreksi": "Repro/trace: [TRACE/REPRO: paste offending tool call & line/token count]. Compact raw tool outputs exceeding max_tool_lines=80 by writing the full output to a temp log file and returning unique error lines plus the last keep_tail_lines=30 lines. Never drop actual error messages or compact short outputs.",
+      "agent_must": "Compact outputs >80 lines: unique errors + last 30 lines; save full dump.",
+      "agent_must_not": "Paste multi-MB dumps verbatim or drop error lines when truncating.",
+      "agent_verify": "Report before/after line/token count and confirm key error survives.",
+      "agent_stub": "## [tool-compaction] Tool Output Compaction (orchestration-context | trace)\n- CHECK FIRST: Rule out vague goal/prompt or wrong model tier before context size.\n- MUST: Compact outputs >80 lines: unique errors + last 30 lines; save full dump. (Keep raw output on disk for grep.)\n- MUST NOT: Paste multi-MB dumps verbatim or drop error lines when truncating.\n- VERIFY: Report before/after line/token count and confirm key error survives.",
+      "raw_tokens": 685,
+      "stub_tokens": 109
+    }
+  ]
+}
